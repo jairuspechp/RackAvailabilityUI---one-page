@@ -1,0 +1,1976 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f8f4">
+  <title>Rack Availability</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/Img/RTdbX.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/Img/RTdbX.ico">
+  <link rel="preload" as="image" href="/Img/Tsukiden%20Animation.gif">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="login-view" hidden>
+    <div class="login-stage"> 
+    <div class="login-bg" aria-hidden="true">
+      <img class="login-bg-logo" src="/Img/RTdbX.svg" alt="">
+    </div>
+
+    <main class="login-center">
+      <section class="card login-card" aria-labelledby="login-title">
+        <div class="login-mark">
+          <img src="/Img/RTdbX.svg" alt="RTdbX" width="56" height="56">
+        </div>
+        <p class="login-eyebrow">RACKAVAIL 2.0</p>
+        <h1 id="login-title">Welcome</h1>
+        <p class="hint">Sign in as Admin or Guest.</p>
+
+        <form id="login-form">
+          <div class="field">
+            <label for="username">Username</label>
+            <input class="input" id="username" name="username" type="text" autocomplete="username" autocapitalize="none" placeholder="admin or guest" required>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="pw-wrap">
+              <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+              <button class="pw-toggle" id="pw-toggle" type="button" aria-pressed="false" aria-controls="password">Show</button>
+            </div>
+          </div>
+          <p class="error" id="login-status" role="alert" hidden></p>
+          <button class="btn login-submit" id="login-submit" type="submit">Sign in</button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="login-foot">RackAvail 2.0 · Rack management and placement tracking</footer>
+  </div>
+    <div class="page-loading" id="login-loading" role="status" aria-live="polite" hidden>
+    <img class="page-loading-image" src="/Img/Tsukiden%20Animation.gif" alt="Signing in…">
+  </div>
+  </div>
+
+  <div id="app" hidden>
+    <!-- Shared page navigation -->
+<aside class="sidebar" id="sidebar" aria-label="Main menu">
+  <nav class="sb-nav" aria-label="Pages">
+    <a class="sb-home" href="#slots" title="Rack availability (home)" data-page="slots">
+      <img src="/Img/RTdbX.svg" alt="" width="28" height="28">
+      <span>Racks</span>
+    </a>
+    <a href="#history" title="History" data-page="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+        <path d="M3 3v5h5"></path>
+        <path d="M12 7v5l3 2"></path>
+      </svg>
+      <span>History</span>
+    </a>
+  </nav>
+  <div class="sb-footer">
+    <button type="button" class="sb-account" id="account-btn" title="Account" aria-haspopup="dialog" aria-label="Account">
+      <span class="avatar" id="user-avatar" aria-hidden="true">G</span>
+      <span class="sb-who"><b id="user-name">Guest</b><small id="user-role">Guest access</small></span>
+    </button>
+  </div>
+</aside>
+
+<!-- Account profile dialog -->
+<dialog class="modal profile-modal" id="profile-dialog" aria-labelledby="profile-title">
+  <div class="profile-wrap">
+    <header class="modal-head">
+      <h2 id="profile-title">My profile</h2>
+      <button type="button" class="icon-btn" id="profile-close" aria-label="Close">&times;</button>
+    </header>
+    <div class="profile-body">
+      <span class="avatar profile-avatar" id="profile-avatar" aria-hidden="true">G</span>
+      <dl class="profile-list">
+        <div><dt>Full name</dt><dd id="profile-name">Guest</dd></div>
+        <div><dt>Role</dt><dd id="profile-role">Guest access</dd></div>
+        <div><dt>Username</dt><dd id="profile-username">guest</dd></div>
+        <div><dt>Area</dt><dd id="profile-area">Rack Availability</dd></div>
+      </dl>
+      <button type="button" class="btn danger profile-logout" id="logout-btn">Log out</button>
+    </div>
+  </div>
+</dialog>
+
+<main class="layout single rack-availability" data-view="slots" hidden>
+    <section aria-label="Rack availability">
+      <div class="panel">
+        <div class="lot-head">
+          <h2 style="margin:0" data-rack-type-title="availability">Small Racks availability</h2>
+          <div class="rack-type-switcher" role="group" aria-label="Rack size">
+            <button class="rack-type-option" type="button" data-rack-type="small" aria-pressed="true">Small</button>
+            <button class="rack-type-option" type="button" data-rack-type="big" aria-pressed="false">Big</button>
+          </div>
+          <div class="legend" aria-hidden="true">
+            <span><i class="l-free"></i>Available</span>
+            <span><i class="l-part"></i>Partly filled</span>
+            <span><i class="l-taken"></i>Full</span>
+          </div>
+          <button class="btn small rack-scan-open" id="open-scan" type="button" data-open-scan>Scan QR</button>
+          <button class="btn ghost small rack-qr-open" id="print-slot-qrs" type="button">Print slot QR labels</button>
+        </div>
+        <div class="rack-search" id="rack-search">
+          <form class="search" id="find-form" role="search">
+            <label class="sr-only" for="find">Search by Feeder Id</label>
+            <div class="combo">
+              <input class="input mono" id="find" type="search" autocomplete="off" autocapitalize="characters" placeholder="Search Feeder Id" role="combobox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list">
+              <ul class="combo-list" id="find-list" role="listbox" aria-label="Matching Feeder Id" hidden></ul>
+            </div>
+            <button class="btn ghost" type="submit">Search</button>
+          </form>
+          <p class="hint" id="find-msg" role="status"></p>
+        </div>
+        <div id="rack-list-view">
+          <div class="lot"><div class="lot-grid" id="lot"></div></div>
+          <nav class="rack-pagination" id="rack-pagination" aria-label="Rack pages">
+            <button class="btn ghost small" id="rack-prev" type="button">Previous</button>
+            <span class="hint" id="rack-page-label" aria-live="polite"></span>
+            <button class="btn ghost small" id="rack-next" type="button">Next</button>
+          </nav>
+          <p class="hint availability-instruction">Click a rack box to view its layer and details.</p>
+        </div>
+        <dialog class="modal rack-detail-dialog" id="rack-detail" aria-labelledby="detail-title">
+          <header class="modal-head"> 
+            <div class="detail-dialog-title">
+              <h2 id="detail-title"></h2>
+              <span class="hint" id="detail-summary"></span>
+            </div>
+            <button type="button" class="icon-btn" id="close-rack-detail" aria-label="Close rack details">×</button>
+          </header>
+          <div id="detail-slots"></div>
+          <div class="slot-info" id="detail-slot-info" aria-live="polite"></div>
+        </dialog>
+      </div>
+    </section>
+  </main>
+    <main class="layout single" data-view="history" hidden>
+    <section aria-label="History">
+      <div class="panel">
+        <div class="lot-head">
+          <div>
+            <h2 style="margin:0">Currently placed parts</h2>
+            <p class="hint" id="placed-count"></p>
+          </div>
+          <button class="btn" id="export-btn" type="button">Export to CSV</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Placed and removed</h2>
+        <div class="tools">
+          <label class="sr-only" for="hist-action-filter">Filter by action</label>
+          <select class="input action-filter" id="hist-action-filter">
+            <option value="all">All actions</option>
+            <option value="placed">Placed</option>
+            <option value="removed">Removed</option>
+          </select>
+          <label class="sr-only" for="hist-search">Search Feeder Id</label>
+          <input class="input mono" id="hist-search" type="search" autocomplete="off" placeholder="Search Feeder Id">
+          <span class="hint grow" id="hist-count" role="status"></span>
+        </div>
+        <div class="tablewrap">
+          <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>Feeder Id</th>
+                    <th>User</th>
+                    <th>Rack type</th>
+                    <th>Rack number</th>
+                    <th>Layer</th>
+                    <th>Side</th>
+                    <th>Slot</th>
+                    <th>Date and time</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="hist-body"></tbody>
+          </table>
+        </div>
+        <nav class="history-pagination" aria-label="History pages">
+          <button class="btn ghost small" id="hist-prev" type="button" aria-label="Previous history page" disabled>Previous</button>
+          <span class="hint" id="hist-page-label" aria-live="polite"></span>
+          <button class="btn ghost small" id="hist-next" type="button" aria-label="Next history page" disabled>Next</button>
+        </nav>
+      </div>
+    </section>
+  </main>
+    
+
+  <dialog class="modal" id="qr-print-dialog" aria-labelledby="qr-dialog-title">
+    <form id="qr-print-form">
+      <header class="modal-head">
+        <h2 id="qr-dialog-title">Print rack slot QR labels</h2>
+        <button type="button" class="icon-btn" id="qr-dialog-close" aria-label="Close">×</button>
+      </header>
+      <div class="modal-body">
+        <p class="hint">Generate permanent labels for every slot on both sides of a rack. Each QR opens that exact slot, and remains useful when the slot changes between available and occupied.</p>
+        <div class="qr-form-grid">
+          <div class="field">
+            <label for="qr-rack-type">Rack size</label>
+            <select class="input" id="qr-rack-type" name="rackType">
+              <option value="small">Small rack</option>
+              <option value="big">Big rack</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="qr-rack-number">Rack number</label>
+            <select class="input" id="qr-rack-number" name="rack">
+              <option value="1">Rack 1</option><option value="2">Rack 2</option>
+              <option value="3">Rack 3</option><option value="4">Rack 4</option>
+              <option value="5">Rack 5</option><option value="6">Rack 6</option>
+              <option value="7">Rack 7</option><option value="8">Rack 8</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint qr-print-summary" id="qr-print-summary" aria-live="polite"></p>
+      </div>
+      <footer class="modal-foot">
+        <div class="foot-actions">
+          <button type="button" class="btn ghost" id="qr-dialog-cancel">Cancel</button>
+          <button type="submit" class="btn">Generate labels</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="place-dialog" aria-labelledby="dlg-title">
+    <form id="place-form" novalidate>
+      <header class="modal-head">
+        <h2 id="dlg-title">Place Feeder Id</h2>
+        <button type="button" class="icon-btn" id="dlg-close" aria-label="Close">×</button>
+      </header>
+      <div class="modal-body">
+        <div id="place-entry">
+          <p class="hint" id="place-location"></p>
+          <div class="field">
+            <label for="serial">Feeder Id</label>
+            <input class="input mono" id="serial" name="serial" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="xxxxx xxxxxx" maxlength="12" autofocus>
+          </div>
+        </div>
+        <div class="place-success" id="place-success" role="status" aria-live="polite" hidden>
+          <span class="place-success-mark" aria-hidden="true">✓</span>
+          <h3>Placement successful</h3>
+          <p class="hint" id="place-success-message"></p>
+        </div>
+      </div>
+      <footer class="modal-foot">
+        <p class="error" id="place-error" role="alert"></p>
+        <div class="foot-actions">
+          <button type="button" class="btn ghost" id="dlg-cancel">Cancel</button>
+          <button type="submit" class="btn" id="place-btn">Place Feeder Id</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <!-- Print preview must be a direct child of <body>: the print CSS hides every other body child while it is open. -->
+  <section class="qr-print-sheet" id="qr-print-sheet" aria-label="Rack slot QR print preview" hidden>
+    <header class="qr-print-toolbar">
+      <div>
+        <h1 id="qr-print-title">Rack slot QR labels</h1>
+        <p class="hint" id="qr-print-description"></p>
+      </div>
+      <div class="qr-print-toolbar-actions">
+        <button class="btn ghost" id="qr-print-close" type="button">Back</button>
+        <button class="btn" id="qr-print-button" type="button">Print labels</button>
+      </div>
+    </header>
+    <div class="qr-print-pages" id="qr-print-pages"></div>
+  </section>
+<script>
+// Small, dependency-free QR encoder for byte-mode QR Codes at error correction level L.
+// Supports versions 1 through 5, which is enough for rack-slot URLs on this app.
+(() => {
+  'use strict';
+
+  const DATA_CODEWORDS = [0, 19, 34, 55, 80, 108];
+  const ECC_CODEWORDS = [0, 7, 10, 15, 20, 26];
+  const BYTE_LIMITS = [0, 17, 32, 53, 78, 106];
+
+  function appendBits(bits, value, length) {
+    for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1);
+  }
+
+  function makeDataCodewords(bytes, version) {
+    const capacity = DATA_CODEWORDS[version] * 8;
+    const bits = [];
+    appendBits(bits, 0b0100, 4); // byte mode
+    appendBits(bits, bytes.length, 8);
+    for (const byte of bytes) appendBits(bits, byte, 8);
+    for (let i = 0, end = Math.min(4, capacity - bits.length); i < end; i++) bits.push(0);
+    while (bits.length % 8) bits.push(0);
+
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let byte = 0;
+      for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+      data.push(byte);
+    }
+    for (let pad = 0; data.length < DATA_CODEWORDS[version]; pad++) data.push(pad % 2 ? 0x11 : 0xec);
+    return data;
+  }
+
+  function makeFieldTables() {
+    const exp = new Uint8Array(512);
+    const log = new Uint8Array(256);
+    let value = 1;
+    for (let i = 0; i < 255; i++) {
+      exp[i] = value;
+      log[value] = i;
+      value <<= 1;
+      if (value & 0x100) value ^= 0x11d;
+    }
+    for (let i = 255; i < exp.length; i++) exp[i] = exp[i - 255];
+    return { exp, log };
+  }
+
+  const FIELD = makeFieldTables();
+
+  function multiply(a, b) {
+    return a && b ? FIELD.exp[FIELD.log[a] + FIELD.log[b]] : 0;
+  }
+
+  function makeGenerator(degree) {
+    let polynomial = [1];
+    let root = 1;
+    for (let i = 0; i < degree; i++) {
+      const next = new Array(polynomial.length + 1).fill(0);
+      for (let j = 0; j < polynomial.length; j++) {
+        next[j] ^= polynomial[j];
+        next[j + 1] ^= multiply(polynomial[j], root);
+      }
+      polynomial = next;
+      root = multiply(root, 2);
+    }
+    return polynomial;
+  }
+
+  function addErrorCorrection(data, version) {
+    const generator = makeGenerator(ECC_CODEWORDS[version]);
+    const remainder = data.concat(new Array(generator.length - 1).fill(0));
+    for (let i = 0; i < data.length; i++) {
+      const factor = remainder[i];
+      if (!factor) continue;
+      for (let j = 0; j < generator.length; j++) remainder[i + j] ^= multiply(generator[j], factor);
+    }
+    return data.concat(remainder.slice(data.length));
+  }
+
+  function makeMatrix(version, codewords) {
+    const size = version * 4 + 17;
+    const modules = Array.from({ length: size }, () => new Array(size).fill(false));
+    const functions = Array.from({ length: size }, () => new Array(size).fill(false));
+    const setFunction = (x, y, dark) => {
+      modules[y][x] = dark;
+      functions[y][x] = true;
+    };
+
+    function finder(cx, cy) {
+      for (let dy = -1; dy <= 7; dy++) {
+        for (let dx = -1; dx <= 7; dx++) {
+          const x = cx + dx, y = cy + dy;
+          if (x < 0 || y < 0 || x >= size || y >= size) continue;
+          const inside = dx >= 0 && dx <= 6 && dy >= 0 && dy <= 6;
+          const dark = inside && (dx === 0 || dx === 6 || dy === 0 || dy === 6
+            || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4));
+          setFunction(x, y, dark);
+        }
+      }
+    }
+
+    finder(0, 0);
+    finder(size - 7, 0);
+    finder(0, size - 7);
+
+    for (let i = 8; i < size - 8; i++) {
+      if (!functions[6][i]) setFunction(i, 6, i % 2 === 0);
+      if (!functions[i][6]) setFunction(6, i, i % 2 === 0);
+    }
+
+    if (version >= 2) {
+      const center = size - 7;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const distance = Math.max(Math.abs(dx), Math.abs(dy));
+          setFunction(center + dx, center + dy, distance !== 1);
+        }
+      }
+    }
+
+    // Error correction level L and mask pattern 0.
+    const formatData = 0b01000;
+    let remainder = formatData << 10;
+    for (let i = 14; i >= 10; i--) {
+      if ((remainder >>> i) & 1) remainder ^= 0x537 << (i - 10);
+    }
+    const format = ((formatData << 10) | remainder) ^ 0x5412;
+    const bit = (index) => ((format >>> index) & 1) !== 0;
+    for (let i = 0; i <= 5; i++) setFunction(8, i, bit(i));
+    setFunction(8, 7, bit(6));
+    setFunction(8, 8, bit(7));
+    setFunction(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) setFunction(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) setFunction(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) setFunction(8, size - 15 + i, bit(i));
+    setFunction(8, size - 8, true);
+
+    let bitIndex = 0;
+    let upward = true;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let step = 0; step < size; step++) {
+        const y = upward ? size - 1 - step : step;
+        for (let offset = 0; offset < 2; offset++) {
+          const x = right - offset;
+          if (functions[y][x]) continue;
+          const codewordBit = bitIndex < codewords.length * 8
+            ? ((codewords[bitIndex >>> 3] >>> (7 - (bitIndex & 7))) & 1)
+            : 0;
+          modules[y][x] = Boolean(codewordBit ^ (((x + y) % 2) === 0 ? 1 : 0));
+          bitIndex++;
+        }
+      }
+      upward = !upward;
+    }
+    return modules;
+  }
+
+  function toSvg(value) {
+    const bytes = Array.from(new TextEncoder().encode(String(value)));
+    const version = BYTE_LIMITS.findIndex((limit, index) => index > 0 && bytes.length <= limit);
+    if (version < 1) throw new Error('This site address is too long to fit on a QR label.');
+
+    const data = makeDataCodewords(bytes, version);
+    const codewords = addErrorCorrection(data, version);
+    const matrix = makeMatrix(version, codewords);
+    const size = matrix.length;
+    const path = [];
+    for (let y = 0; y < size; y++) {
+      let x = 0;
+      while (x < size) {
+        if (!matrix[y][x]) { x++; continue; }
+        const start = x;
+        while (x < size && matrix[y][x]) x++;
+        const width = x - start;
+        path.push(`M${start + 4} ${y + 4}h${width}v1h-${width}z`);
+      }
+    }
+    const viewSize = size + 8;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewSize} ${viewSize}" role="img" aria-label="QR code" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${viewSize}v${viewSize}H0z"/><path fill="#000" d="${path.join('')}"/></svg>`;
+  }
+
+  window.RackQr = Object.freeze({ toSvg });
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  let session = null;
+  const call = async (url, options) => {
+    const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store', ...options });
+    const body = await r.json().catch(() => ({}));
+    if (r.status === 401 && !options) return null;
+    if (!r.ok) throw new Error(body.error || 'The request could not be completed.');
+    return body;
+  };
+  window.RackAuth = {
+    ready: call('/api/auth/session').then((b) => (session = b && b.user || null)).catch(() => null),
+    getSession: () => session,
+    async login(username, password) {
+      const b = await call('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+      return (session = b.user || null);
+    },
+    async logout() {
+      try { await call('/api/auth/logout', { method: 'POST' }); } catch { /* session expires on restart */ }
+      session = null; window.App.showLogin();
+    },
+  };
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  const VIEWS = { slots: 'Racks', history: 'History' };
+  const LEGACY = { '/availableslot.html': 'slots', '/dashboard.html': 'slots', '/history.html': 'history', '/index.html': 'slots', '/': 'slots' };
+  const SLOT_HASH = /^#(\d+(-\d+-[LR](-\d+)?)?|rack-\d+)$/;
+  const MIN_NAV_MS = 3000;   // how long the Tsukiden animation shows when you switch pages from the sidebar (0 = off)
+  const $ = (s) => document.querySelector(s);
+  let entered = false, current = null, booted = false, navigating = false;
+
+  // The landing page is the rack availability view. Dashboard and History are reached from the sidebar.
+  const viewFromHash = () => {
+    const name = location.hash.slice(1);
+    return VIEWS[name] ? name : 'slots';
+  };
+
+  const overlay = document.createElement('div');
+  overlay.className = 'page-loading';
+  overlay.hidden = true;
+  overlay.setAttribute('role', 'status');
+  overlay.setAttribute('aria-live', 'polite');
+  overlay.setAttribute('aria-label', 'Loading page');
+  const overlayImg = document.createElement('img');
+  overlayImg.className = 'page-loading-image';
+  overlayImg.src = '/Img/Tsukiden%20Animation.gif';
+  overlayImg.alt = '';
+  overlay.append(overlayImg);
+  document.body.append(overlay);
+
+  function show() {
+    if (!entered) return;
+    const view = viewFromHash();
+    if (view === current) return;
+    current = view;
+    document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
+    for (const el of [document.documentElement, document.body]) el.classList.toggle('availability-page', view === 'slots');
+    document.querySelectorAll('#sidebar [data-page]').forEach((a) => {
+      if (a.dataset.page === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    document.title = view === 'slots' ? 'Rack Availability' : VIEWS[view] + ' \u00b7 Rack Availability';
+    window.scrollTo(0, 0);
+    window.dispatchEvent(new CustomEvent('app:view', { detail: view }));
+    if (view === 'history') window.HistoryView?.load();
+    else window.RackApp?.refresh();
+  }
+
+  // Old page links (/availableslot.html?type=big#1-2-L-3 ...) become in-page navigation.
+  function go(target) {
+    const url = new URL(target, location.origin);
+    const view = LEGACY[url.pathname.toLowerCase()];
+    if (!view) return false;
+    const type = url.searchParams.get('type');
+    if (view === 'slots' && /^(small|big)$/.test(type || '')) {
+      const btn = document.querySelector(`[data-rack-type="${type}"][aria-pressed="false"]`);
+      if (btn) btn.click();
+    }
+    const hash = view === 'slots' ? (url.hash || '#slots') : '#' + view;
+    if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
+    else location.hash = hash;
+    return true;
+  }
+
+  // Sidebar links switch the view, with the same loading animation the separate pages used.
+  function sidebarNav(link) {
+    const view = link.dataset.page;
+    if (!view || view === current || navigating) return;
+    const finish = () => { overlay.hidden = true; document.documentElement.removeAttribute('aria-busy'); navigating = false; location.hash = '#' + view; };
+    if (!MIN_NAV_MS) { location.hash = '#' + view; return; }
+    navigating = true;
+    overlay.hidden = false;
+    document.documentElement.setAttribute('aria-busy', 'true');
+    window.setTimeout(finish, MIN_NAV_MS);
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const nav = e.target.closest?.('#sidebar a[data-page]');
+    if (nav) { e.preventDefault(); sidebarNav(nav); return; }
+    const a = e.target.closest?.('a[href]');
+    if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self')) return;
+    let url; try { url = new URL(a.href, location.href); } catch { return; }
+    if (url.origin !== location.origin || !(url.pathname.toLowerCase() in LEGACY)) return;
+    e.preventDefault(); go(a.href);
+  }, true);
+  window.addEventListener('hashchange', show);   // registered first, so the view is visible before rack code reacts
+
+  window.App = {
+    go,
+    showLogin(keepLink) {
+      entered = false; current = null;
+      $('#app').hidden = true; $('#login-view').hidden = false;
+      document.title = 'Sign in · RackAvail 2.0';
+      window.dispatchEvent(new CustomEvent('app:view', { detail: 'login' }));
+      // A slot QR opened while signed out keeps its link, so the slot opens right after sign-in.
+      if (keepLink !== true) history.replaceState({}, '', location.pathname);
+      $('#login-form').reset(); $('#login-status').hidden = true;
+    },
+    async enter() {
+      $('#login-view').hidden = true; $('#app').hidden = false;
+      entered = true; current = null;
+      await window.TopbarApp.init();
+      window.RackApp.init();
+      show();
+    },
+  };
+  // Boot only after every script below has run (jsQR.js loads in between, so the session check can finish early).
+  const boot = () => window.RackAuth.ready.then((s) => (s ? window.App.enter() : window.App.showLogin(true)));
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const form = document.getElementById('login-form');
+  const userInput = document.getElementById('username');
+  const passInput = document.getElementById('password');
+  const toggle = document.getElementById('pw-toggle');
+  const status = document.getElementById('login-status');
+  const submit = document.getElementById('login-submit');
+  const loading = document.getElementById('login-loading');
+  const MIN_SPINNER_MS = 3000;
+  // Warm the cache while the person is typing.
+const spinnerImg = new Image();
+spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
+  let busy = false;
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function setLoading(on) {
+    busy = on;
+    loading.hidden = !on;
+    submit.disabled = on;
+    userInput.readOnly = on;
+    passInput.readOnly = on;
+  }
+
+  function showError(message) {
+    status.textContent = message;
+    status.hidden = false;
+  }
+
+  toggle.addEventListener('click', () => {
+    const show = passInput.type === 'password';
+    passInput.type = show ? 'text' : 'password';
+    toggle.textContent = show ? 'Hide' : 'Show';
+    toggle.setAttribute('aria-pressed', String(show));
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (busy) return;
+
+    status.hidden = true;
+    setLoading(true);
+    const started = performance.now();
+    const holdSpinner = () => sleep(Math.max(0, MIN_SPINNER_MS - (performance.now() - started)));
+
+    try {
+      await window.RackAuth.login(userInput.value.trim(), passInput.value);
+      await holdSpinner();
+      // Keep the spinner up while the dashboard loads.
+      
+      await window.App.enter();
+      setLoading(false);
+    } catch (err) {
+      await holdSpinner();
+      const elapsed = performance.now() - started;
+      await sleep(Math.max(0, MIN_SPINNER_MS - elapsed));
+      setLoading(false);
+      showError(err.message || 'Sign in failed. Please try again.');
+      passInput.value = '';
+      passInput.focus();
+    }
+  });
+
+  // Coming back via the browser's back button should never show a stuck spinner.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) setLoading(false);
+  });
+})();
+</script>
+<script>
+// Shared dashboard and rack availability behavior. Placement data lives in the configured database.
+(() => {
+  'use strict';
+
+  const PAGE_SIZE = 4;
+  const RACK_TYPES = {
+    small: { label: 'Small Racks', racks: 8, layers: 5, slots: 40 },
+    big: { label: 'Big Racks', racks: 4, layers: 3, slots: 20 },
+  };
+  const SIDES = ['L', 'R'];
+  const SIDE_NAME = { L: 'Left', R: 'Right' };
+  const SLOT_PAGE = '/availableslot.html';
+  const TYPE_KEY = 'rackAvailability.rackType.v1';
+  const $ = (selector) => document.querySelector(selector);
+  const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
+  const isRackType = (value) => Object.hasOwn(RACK_TYPES, value);
+  const key = (rack, layer, side, slot, rackType = state.rackType) => `${rackType}|${rack}-${layer}-${side}-${slot}`;
+  const rackName = (rack, rackType = state.rackType) => `${rackType === 'big' ? 'Big Rack' : 'Rack'} ${rack}`;
+  const config = (rackType = state.rackType) => RACK_TYPES[rackType];
+  const rackCapacity = (rackType = state.rackType) => config(rackType).layers * SIDES.length * config(rackType).slots;
+  const rackCount = (rackType = state.rackType) => config(rackType).racks;
+  const pageCount = (rackType = state.rackType) => Math.ceil(rackCount(rackType) / PAGE_SIZE);
+  const where = (rack, layer, side, slot, rackType = state.rackType) => `${rackName(rack, rackType)} - Layer ${layer} - ${SIDE_NAME[side]}${slot ? ` - Slot ${slot}` : ''}`;
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const normalize = (value) => String(value || '').trim().toUpperCase();
+  const formatFeeder = (value) => {
+    const raw = String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11);
+    return raw.length > 5 ? `${raw.slice(0, 5)} ${raw.slice(5)}` : raw;
+  };
+  const validFeeder = (value) => /^[A-Z0-9]{5} [A-Z0-9]{6}$/.test(value);
+  const smooth = () => (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+  const ON_SLOTS = Boolean($('#lot'));
+
+  function initialRackType() {
+    const queryType = new URLSearchParams(location.search).get('type');
+    if (isRackType(queryType)) return queryType;
+    try {
+      const saved = localStorage.getItem(TYPE_KEY);
+      if (isRackType(saved)) return saved;
+    } catch { /* storage is optional */ }
+    return 'small';
+  }
+
+  const state = {
+    items: {}, rackUsage: {}, sideUsage: {}, rackType: initialRackType(), page: 0, activeRack: null, activeBay: null,
+    draft: null, viewed: null, last: null,
+  };
+  let toastTimer;
+
+  function renderRackTypeControls() {
+    document.querySelectorAll('[data-rack-type]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.rackType === state.rackType));
+    });
+    document.querySelectorAll('[data-rack-type-title]').forEach((heading) => {
+      heading.textContent = `${config().label} availability`;
+    });
+  }
+
+  function selectRackType(rackType) {
+    if (!isRackType(rackType) || rackType === state.rackType) return;
+    const direction = rackType === 'big' ? 1 : -1;
+    state.rackType = rackType;
+    state.page = 0;
+    state.activeRack = null;
+    state.activeBay = null;
+    state.viewed = null;
+    try { localStorage.setItem(TYPE_KEY, rackType); } catch { /* storage is optional */ }
+    const url = new URL(location.href);
+    url.searchParams.set('type', rackType);
+    history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    render();
+    if (ON_SLOTS) animateRacks(direction);
+  }
+
+  async function api(url, options = {}) {
+    let response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      });
+    } catch {
+      throw new Error('Could not reach the server. Check that the app server is running.');
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.error || 'The request could not be completed.');
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
+  function toast(message, isError = false) {
+    const element = $('#toast');
+    if (!element) return;
+    element.textContent = message;
+    element.classList.toggle('err', isError);
+    element.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => element.classList.remove('show'), 3500);
+  }
+
+  function setError(message) {
+    if ($('#lot')) $('#lot').textContent = message;
+    toast(message, true);
+  }
+
+  async function loadPlacements() {
+    // Load the complete placement set so summaries and searches cover every rack.
+    const data = await api('/api/placements');
+    state.items = {};
+    let latest = null;
+    for (const row of data.placements || []) {
+      const rackType = isRackType(row.rackType) ? row.rackType : 'small';
+      if (Number(row.rack) > rackCount(rackType) || Number(row.layer) > config(rackType).layers) continue;   // that rack/layer no longer exists in this layout
+      const at = Date.parse(row.placedAt);
+      state.items[key(row.rack, row.layer, row.side, row.slot, rackType)] = {
+        id: row.id, rackType, serial: row.feederId, at, by: row.by,
+      };
+      if (!latest || (Number.isFinite(at) && (!Number.isFinite(latest.at) || at > latest.at))
+        || (at === latest.at && Number(row.id) > Number(latest.id))) {
+        latest = {
+          id: row.id, rackType, rack: Number(row.rack), layer: Number(row.layer),
+          side: row.side, slot: Number(row.slot), serial: row.feederId, at,
+        };
+      }
+    }
+    state.last = latest;
+    retally();
+  }
+
+  function retally() {
+    state.rackUsage = {};
+    state.sideUsage = {};
+    for (const location of Object.keys(state.items)) {
+      const [rackType, coordinates] = location.split('|');
+      const [rack, layer, side] = coordinates.split('-');
+      const rackKey = `${rackType}:${rack}`;
+      state.rackUsage[rackKey] = (state.rackUsage[rackKey] || 0) + 1;
+      const bay = `${rackType}:${rack}-${layer}-${side}`;
+      state.sideUsage[bay] = (state.sideUsage[bay] || 0) + 1;
+    }
+  }
+
+  const usedRack = (rack, rackType = state.rackType) => state.rackUsage[`${rackType}:${rack}`] || 0;
+  const usedSide = (rack, layer, side, rackType = state.rackType) => state.sideUsage[`${rackType}:${rack}-${layer}-${side}`] || 0;
+  const itemAt = (rack, layer, side, slot, rackType = state.rackType) => state.items[key(rack, layer, side, slot, rackType)];
+
+  function slotLink(location) {
+    const url = new URL(SLOT_PAGE, location.origin || window.location.origin);
+    url.searchParams.set('type', location.rackType || state.rackType);
+    url.hash = `${location.rack}-${location.layer}-${location.side}-${location.slot}`;
+    return `${url.pathname}${url.search}${url.hash}`;
+  }
+
+  function previewHalf(rack, layer, side) {
+    const { slots } = config();
+    const used = usedSide(rack, layer, side);
+    const cls = used === 0 ? 'empty' : used >= slots ? 'full' : 'part';
+    return `<button class="half-preview ${cls}" type="button" data-rack="${rack}" data-layer="${layer}" data-side="${side}"
+      aria-label="Open ${rackName(rack)}, Layer ${layer}, ${SIDE_NAME[side]} bay; ${used} of ${slots} slots used" title="${SIDE_NAME[side]}: ${used} of ${slots} slots used">${used || '+'}</button>`;
+  }
+
+  function renderRackList() {
+    const host = $('#lot');
+    if (!host) return;
+    const { layers } = config();
+    host.classList.toggle('big-rack-layout', state.rackType === 'big');
+    const rackCap = rackCapacity();
+    state.page = Math.max(0, Math.min(pageCount() - 1, state.page));
+    const first = state.page * PAGE_SIZE + 1;
+    const last = Math.min(first + PAGE_SIZE - 1, rackCount());
+    host.innerHTML = range(last - first + 1).map((offset) => {
+      const rack = first + offset - 1;
+      const used = usedRack(rack);
+      const full = used >= rackCap;
+      const layersHtml = range(layers).reverse().map((layer) => `
+        <span class="layer"><span class="ly">${layer}</span>${previewHalf(rack, layer, 'L')}${previewHalf(rack, layer, 'R')}</span>`).join('');
+      return `<div class="rack rack-select ${full ? 'full' : ''}">
+        <span class="rack-tag">${state.rackType === 'big' ? 'BIG RACK' : 'RACK'} ${rack}</span>
+        <span class="frame"><i class="post l" aria-hidden="true"></i><i class="post r" aria-hidden="true"></i>
+          <span class="sides" aria-hidden="true"><span></span><span>L<span class="w">eft</span></span><span>R<span class="w">ight</span></span></span>${layersHtml}</span>
+        <span class="feet" aria-hidden="true"></span>
+        <span class="plate">${used}/${rackCap} used</span>
+      </div>`;
+    }).join('');
+    const label = $('#rack-page-label');
+    if (label) label.textContent = `${config().label}: ${first}-${last} of ${rackCount()} - Page ${state.page + 1} of ${pageCount()}`;
+    const previous = $('#rack-prev');
+    const next = $('#rack-next');
+    if (previous) { previous.hidden = state.page === 0; previous.disabled = state.page === 0; }
+    if (next) { next.hidden = state.page >= pageCount() - 1; next.disabled = state.page >= pageCount() - 1; }
+  }
+
+  // Replay the reveal on the new rack elements after every page or rack-size change.
+  function animateRacks(direction) {
+    const host = $('#lot');
+    if (!host) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    host.querySelectorAll('.rack-select').forEach((rack, index) => {
+      const animation = rack.animate([
+        { opacity: 0, transform: `translateX(${direction * 40}px) scale(.97)` },
+        { opacity: 1, transform: 'translateX(0) scale(1)' },
+      ], {
+        duration: 900,
+        delay: index * 120,
+        easing: 'cubic-bezier(.22, .7, .25, 1)',
+        fill: 'both',
+      });
+      animation.onfinish = () => animation.cancel();
+    });
+  }
+
+  function updateQrPrintSummary() {
+    const rackType = $('#qr-rack-type')?.value || state.rackType;
+    const numberSelect = $('#qr-rack-number');
+    if (numberSelect && numberSelect.options.length !== rackCount(rackType)) {
+      const keep = Math.min(Number(numberSelect.value) || 1, rackCount(rackType));
+      numberSelect.innerHTML = range(rackCount(rackType)).map((n) => `<option value="${n}">Rack ${n}</option>`).join('');
+      numberSelect.value = String(keep);
+    }
+    const rackConfig = config(rackType);
+    const count = rackConfig.layers * SIDES.length * rackConfig.slots;
+    $('#qr-print-summary').textContent = `Rack ${$('#qr-rack-number')?.value || 1}: ${rackConfig.layers} layers × 2 sides × ${rackConfig.slots} slots = ${count} labels.`;
+  }
+
+  function generateQrPrintSheet(event) {
+    event.preventDefault();
+    const rackType = $('#qr-rack-type').value;
+    const rack = Number($('#qr-rack-number').value);
+    const rackConfig = config(rackType);
+    const rackLabel = rackType === 'big' ? 'Big Rack' : 'Small Rack';
+    const pageSize = 40;
+    const labels = [];
+
+    try {
+      for (let layer = 1; layer <= rackConfig.layers; layer++) {
+        for (const side of SIDES) {
+          for (let slot = 1; slot <= rackConfig.slots; slot++) {
+            const url = new URL(SLOT_PAGE, window.location.origin);
+            url.searchParams.set('type', rackType);
+            url.hash = `${rack}-${layer}-${side}-${slot}`;
+            labels.push(`<article class="qr-label">
+              <div class="qr-label-code">${window.RackQr.toSvg(url.href)}</div>
+              <div class="qr-label-text"><b>${rackLabel} ${rack}</b><span>Layer ${layer} · ${SIDE_NAME[side]}</span><strong>Slot ${slot}</strong></div>
+            </article>`);
+          }
+        }
+      }
+    } catch (error) {
+      toast(error.message || 'Could not generate the QR labels.', true);
+      return;
+    }
+
+    const pages = [];
+    for (let i = 0; i < labels.length; i += pageSize) {
+      pages.push(`<div class="qr-print-page" aria-label="Label sheet ${Math.floor(i / pageSize) + 1}">${labels.slice(i, i + pageSize).join('')}</div>`);
+    }
+    $('#qr-print-title').textContent = `${rackLabel} ${rack} slot QR labels`;
+    $('#qr-print-description').textContent = `${labels.length} labels · every layer, left and right side, and slot.`;
+    $('#qr-print-pages').innerHTML = pages.join('');
+    const dialog = $('#qr-print-dialog');
+    if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');
+    $('#qr-print-sheet').hidden = false;
+    document.body.classList.add('show-qr-print');
+    $('#qr-print-close').focus();
+  }
+
+  function closeQrPrintSheet() {
+    $('#qr-print-sheet').hidden = true;
+    document.body.classList.remove('show-qr-print');
+    $('#print-slot-qrs')?.focus();
+  }
+
+  function renderSlotInfo() {
+    const host = $('#detail-slot-info');
+    if (!host) return;
+    const location = state.viewed;
+    const item = location && itemAt(location.rack, location.layer, location.side, location.slot, location.rackType);
+    if (!location || !item) { host.innerHTML = ''; return; }
+    host.innerHTML = `<div class="slot-card">
+      <div><span class="badge taken"><span class="dot"></span>Not available</span></div>
+      <div class="big">${where(location.rack, location.layer, location.side, location.slot, location.rackType)}</div>
+      <div class="hint">Feeder Id <b class="mono">${esc(item.serial)}</b>${item.by ? ` - placed by ${esc(item.by)}` : ''}</div>
+      <div class="slot-actions"><button class="btn danger small" id="remove-btn" type="button" data-placement-id="${item.id}">Remove item</button></div>
+    </div>`;
+  }
+
+  function renderRackDetail() {
+    const bay = state.activeBay;
+    if (!bay) return;
+    const { rack, layer, side, rackType } = bay;
+    const { slots } = config(rackType);
+    const used = usedSide(rack, layer, side, rackType);
+    const slotsHost = $('#detail-slots');
+    $('#detail-title').textContent = `${rackName(rack, rackType)} - Layer ${layer} - ${SIDE_NAME[side]}`;
+    $('#detail-summary').textContent = `${used} of ${slots} slots used`;
+    slotsHost.classList.toggle('big-rack-slots', rackType === 'big');
+    slotsHost.innerHTML = `
+      <section class="detail-layer" aria-label="Layer ${layer}, ${SIDE_NAME[side]} side">
+        <h3>Layer ${layer}</h3>
+        <div class="slot-side">
+          <h4>${SIDE_NAME[side]}</h4>
+          <div class="slot-grid">${range(slots).map((slot) => {
+            const item = itemAt(rack, layer, side, slot, rackType);
+            return `<button class="slot ${item ? 'taken' : ''}" type="button" data-layer="${layer}" data-side="${side}" data-slot="${slot}"
+              aria-label="${where(rack, layer, side, slot, rackType)}${item ? `, occupied by ${esc(item.serial)}` : ', available'}" title="${item ? esc(item.serial) : 'Available'}">
+              <span class="n">Slot ${slot}</span><span class="sn">${item ? esc(item.serial) : 'Available'}</span></button>`;
+          }).join('')}</div>
+        </div>
+      </section>`;
+    renderSlotInfo();
+  }
+
+  function renderAvailability() {
+    const detail = $('#rack-detail');
+    if (!detail) return;
+    if (!state.activeBay) {
+      if (detail.open && typeof detail.close === 'function') detail.close();
+      else detail.removeAttribute('open');
+      return;
+    }
+    renderRackDetail();
+    if (!detail.open) {
+      if (typeof detail.showModal === 'function') detail.showModal();
+      else detail.setAttribute('open', '');
+    }
+  }
+
+  function render() {
+    renderRackTypeControls();
+    if (ON_SLOTS) {
+      renderRackList();
+      renderAvailability();
+    }
+  }
+
+  const findSerial = (serial) => Object.entries(state.items).find(([, item]) => item.serial === serial)?.[0] || null;
+  const parseKey = (locationKey) => {
+    const [rackType, coordinates] = locationKey.split('|');
+    const [rack, layer, side, slot] = coordinates.split('-');
+    return { rackType, rack: Number(rack), layer: Number(layer), side, slot: Number(slot) };
+  };
+
+  function showFound(serial) {
+    const message = $('#find-msg');
+    const locationKey = findSerial(serial);
+    if (!locationKey) { if (message) message.textContent = `${serial} is not in any rack.`; return; }
+    if (message) message.textContent = '';
+    showSlot(parseKey(locationKey));
+  }
+
+  function renderSearchList() {
+    const input = $('#find'), list = $('#find-list');
+    if (!input || !list) return;
+    const query = normalize(input.value).replace(/ /g, '');
+    if (!query) { list.hidden = true; return; }
+    const matches = Object.entries(state.items).filter(([, item]) => item.serial.replace(/ /g, '').includes(query))
+      .sort((a, b) => Number(b[1].serial.replace(/ /g, '').startsWith(query)) - Number(a[1].serial.replace(/ /g, '').startsWith(query)) || a[1].serial.localeCompare(b[1].serial)).slice(0, 8);
+    list.innerHTML = matches.length ? matches.map(([locationKey, item], index) => {
+      const location = parseKey(locationKey);
+      return `<li role="option" id="find-opt-${index}" data-serial="${esc(item.serial)}"><b>${esc(item.serial)}</b><small>${where(location.rack, location.layer, location.side, location.slot, location.rackType)}</small></li>`;
+    }).join('') : '<li class="combo-empty">No matching Feeder Id</li>';
+    list.hidden = false;
+  }
+
+  function showRack(rack) {
+    showBay(rack, 1, 'L');
+  }
+
+  function showBay(rack, layer, side) {
+    state.activeRack = rack;
+    state.activeBay = { rackType: state.rackType, rack, layer, side };
+    const targetPage = Math.floor((rack - 1) / PAGE_SIZE);
+    if (targetPage !== state.page) {
+      state.page = targetPage;
+      renderRackList();
+    }
+    state.viewed = null;
+    renderAvailability();
+  }
+
+  function showSlot(location) {
+    if (!ON_SLOTS) return;
+    if (isRackType(location.rackType) && location.rackType !== state.rackType) selectRackType(location.rackType);
+    showBay(location.rack, location.layer, location.side);
+    if (itemAt(location.rack, location.layer, location.side, location.slot, location.rackType || state.rackType)) {
+      state.viewed = location;
+      renderSlotInfo();
+      document.querySelector(`[data-layer="${location.layer}"][data-side="${location.side}"][data-slot="${location.slot}"]`)?.scrollIntoView({ block: 'center', behavior: smooth() });
+    } else {
+      openPlace(location);
+    }
+  }
+
+  function parseHash() {
+    const locationMatch = /^#(\d+)-(\d+)-([LR])(?:-(\d+))?$/.exec(location.hash);
+    if (locationMatch) {
+      const [, rackText, layerText, side, slotText] = locationMatch;
+      const rack = Number(rackText), layer = Number(layerText), slot = slotText ? Number(slotText) : null;
+      const { layers, slots } = config();
+      if (rack >= 1 && rack <= rackCount() && layer >= 1 && layer <= layers && (slot === null || (slot >= 1 && slot <= slots))) {
+        return { rackType: state.rackType, rack, layer, side, slot };
+      }
+    }
+    const rackMatch = /^#rack-(\d+)$/.exec(location.hash);
+    if (rackMatch) {
+      const rack = Number(rackMatch[1]);
+      if (rack >= 1 && rack <= rackCount()) return { rack };
+    }
+    if (/^#\d+$/.test(location.hash)) {
+      const rack = Number(location.hash.slice(1));
+      if (rack >= 1 && rack <= rackCount()) return { rack };
+    }
+    return null;
+  }
+
+  function openPlace(location) {
+    if (itemAt(location.rack, location.layer, location.side, location.slot, location.rackType)) {
+      state.viewed = location;
+      renderSlotInfo();
+      return;
+    }
+    state.draft = location;
+    $('#place-location').textContent = where(location.rack, location.layer, location.side, location.slot, location.rackType || state.rackType);
+    $('#place-error').textContent = '';
+    $('#serial').value = '';
+    const dialog = $('#place-dialog');
+    $('#dlg-title').textContent = 'Place Feeder Id';
+    $('#place-entry').hidden = false;
+    $('#place-success').hidden = true;
+    $('#place-btn').hidden = false;
+    $('#place-btn').disabled = false;
+    $('#place-btn').textContent = 'Place Feeder Id';
+    $('#dlg-cancel').textContent = 'Cancel';
+    if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    $('#serial').focus();
+  }
+
+  function closeModal() {
+    const dialog = $('#place-dialog');
+    if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');
+  }
+
+  async function removePlacement(id) {
+    try {
+      await api(`/api/placements/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      state.viewed = null;
+      await loadPlacements();
+      render();
+      toast('Item removed from the rack.');
+    } catch (error) { toast(error.message, true); }
+  }
+
+  async function submitPlacement(event) {
+    event.preventDefault();
+    const feederId = normalize($('#serial').value);
+    const error = $('#place-error');
+    const submitButton = $('#place-btn');
+    if (!state.draft) return;
+    if (!validFeeder(feederId)) {
+      error.textContent = 'Use 5 letters or numbers, a space, then 6 letters or numbers.';
+      $('#serial').focus();
+      return;
+    }
+    const location = state.draft;
+    error.textContent = '';
+    submitButton.disabled = true;
+    submitButton.textContent = 'Placing…';
+    try {
+      await api('/api/placements', {
+        method: 'POST',
+        body: JSON.stringify({ ...location, feederId }),
+      });
+      state.draft = null;
+      $('#dlg-title').textContent = 'Placement complete';
+      $('#place-entry').hidden = true;
+      $('#place-success').hidden = false;
+      $('#place-success-message').textContent = `${feederId} was placed at ${where(location.rack, location.layer, location.side, location.slot, location.rackType || state.rackType)}.`;
+      $('#dlg-cancel').textContent = 'Done';
+      submitButton.hidden = true;
+      await loadPlacements().catch(() => {});
+      render();
+    } catch (requestError) {
+      error.textContent = requestError.message;
+      submitButton.disabled = false;
+      submitButton.textContent = 'Place Feeder Id';
+      if (requestError.status === 409) {
+        await loadPlacements().catch(() => {});
+        render();
+      }
+    }
+  }
+
+  function bindEvents() {
+    $('#rack-prev')?.addEventListener('click', () => { state.page = Math.max(0, state.page - 1); renderRackList(); animateRacks(-1); });
+    $('#rack-next')?.addEventListener('click', () => { state.page = Math.min(pageCount() - 1, state.page + 1); renderRackList(); animateRacks(1); });
+    document.querySelectorAll('[data-rack-type]').forEach((button) => {
+      button.addEventListener('click', () => selectRackType(button.dataset.rackType));
+    });
+    const qrDialog = $('#qr-print-dialog');
+    $('#print-slot-qrs')?.addEventListener('click', () => {
+      $('#qr-rack-type').value = state.rackType;
+      updateQrPrintSummary();
+      if (typeof qrDialog.showModal === 'function') qrDialog.showModal(); else qrDialog.setAttribute('open', '');
+    });
+    $('#qr-rack-type')?.addEventListener('change', updateQrPrintSummary);
+    $('#qr-rack-number')?.addEventListener('change', updateQrPrintSummary);
+    $('#qr-print-form')?.addEventListener('submit', generateQrPrintSheet);
+    $('#qr-dialog-close')?.addEventListener('click', () => qrDialog.close());
+    $('#qr-dialog-cancel')?.addEventListener('click', () => qrDialog.close());
+    $('#qr-print-button')?.addEventListener('click', () => window.print());
+    $('#qr-print-close')?.addEventListener('click', closeQrPrintSheet);
+    $('#lot')?.addEventListener('click', (event) => {
+      const bay = event.target.closest('button.half-preview[data-rack]');
+      if (bay) showBay(Number(bay.dataset.rack), Number(bay.dataset.layer), bay.dataset.side);
+    });
+    const bayDialog = $('#rack-detail');
+    const closeBayDialog = () => {
+      state.activeRack = null;
+      state.activeBay = null;
+      state.viewed = null;
+      renderAvailability();
+    };
+    $('#back-to-racks')?.addEventListener('click', closeBayDialog);
+    $('#close-rack-detail')?.addEventListener('click', closeBayDialog);
+    bayDialog?.addEventListener('close', () => {
+      if (bayDialog.open) return;
+      state.activeRack = null;
+      state.activeBay = null;
+      state.viewed = null;
+    });
+    bayDialog?.addEventListener('click', (event) => {
+      if (event.target === bayDialog) closeBayDialog();
+    });
+    $('#detail-slots')?.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-slot]');
+      if (!button) return;
+      const location = {
+        rackType: state.activeBay.rackType, rack: state.activeRack, layer: Number(button.dataset.layer),
+        side: button.dataset.side, slot: Number(button.dataset.slot),
+      };
+      if (itemAt(location.rack, location.layer, location.side, location.slot, location.rackType)) {
+        state.viewed = location;
+        renderSlotInfo();
+      } else openPlace(location);
+    });
+    $('#detail-slot-info')?.addEventListener('click', (event) => {
+      const remove = event.target.closest('#remove-btn');
+      if (remove) removePlacement(remove.dataset.placementId);
+    });
+    $('#dlg-close')?.addEventListener('click', closeModal);
+    $('#dlg-cancel')?.addEventListener('click', closeModal);
+    $('#place-dialog')?.addEventListener('click', (event) => { if (event.target === event.currentTarget) closeModal(); });
+    $('#place-form')?.addEventListener('submit', submitPlacement);
+    $('#serial')?.addEventListener('input', (event) => {
+      const input = event.target;
+      const position = input.value.slice(0, input.selectionStart).replace(/[^A-Za-z0-9]/g, '').length;
+      input.value = formatFeeder(input.value);
+      const next = position > 5 ? position + 1 : position;
+      input.setSelectionRange(next, next);
+      $('#place-error').textContent = '';
+    });
+    $('#find')?.addEventListener('input', () => { renderSearchList(); const m = $('#find-msg'); if (m) m.textContent = ''; });
+    $('#find-list')?.addEventListener('mousedown', (event) => event.preventDefault());
+    $('#find-list')?.addEventListener('click', (event) => {
+      const option = event.target.closest('[data-serial]');
+      if (!option) return;
+      $('#find').value = option.dataset.serial;
+      $('#find-list').hidden = true;
+      showFound(option.dataset.serial);
+    });
+    $('#find-form')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const serial = normalize($('#find').value);
+      $('#find-list').hidden = true;
+      if (serial) showFound(serial);
+    });
+    window.addEventListener('hashchange', () => {
+      const target = parseHash();
+      if (target?.slot) showSlot(target);
+      else if (target?.rack) showRack(target.rack);
+    });
+  }
+
+  async function init() {
+    bindEvents();
+    try {
+      await loadPlacements();
+      render();
+      if (ON_SLOTS) {
+        const target = parseHash();
+        if (target?.slot) showSlot(target);
+        else if (target?.rack) showRack(target.rack);
+      }
+    } catch (error) {
+      setError(error.message);
+    }
+  }
+
+  let started = false;
+  window.RackApp = {
+    init() { if (started) return; started = true; return init(); },
+    async refresh() { if (!started) return; try { await loadPlacements(); render(); } catch (e) { setError(e.message); } },
+  };
+})();
+
+</script>
+<script src="/js/jsQR.js"></script>
+<script>
+// Scan a rack QR or feeder ID and open its location in the rack availability page.
+// On pages that load this file (the dashboard), clicking "Scan" opens the scanner as a pop-up.
+// On scan.html the same scanner fills the page.
+(() => {
+  'use strict';
+
+  /* ===================================================================
+     SETTINGS: the only part you should need to edit
+     =================================================================== */
+  const CONFIG = {
+    // The page that shows the racks. Every scan result opens this page.
+    availabilityUrl: '/availableslot.html',
+
+    // Rack letter on the QR label -> the value the page expects for ?type=
+    types: { S: 'small', B: 'big' },
+
+    // Resolve feeder IDs against the same placements used by the rack availability page.
+    lookupUrl: '/api/placements/lookup?q={q}',
+
+    autoOpen: true,     // go straight to the rack after a successful scan
+    openDelayMs: 500,   // short pause so the person sees what was found
+  };
+
+  /* ===================================================================
+     Rack QR codes are printed as   RACK:S:3   (small rack 3)   or   RACK:B:3   (big rack 3).
+     "Rack QR" mode also accepts   S-3, S3, B 12   without the word RACK.
+     A QR that holds a link to this site (/...) is opened as it is.
+     =================================================================== */
+  const RACK_PREFIXED = /^RACK\s*[:\-_ ]\s*(S|SMALL|B|BIG)\s*[:\-_ ]?\s*0*(\d{1,3})$/i;
+  const RACK_BARE = /^(?:RACK\s*[:\-_ ]?\s*)?(S|SMALL|B|BIG)\s*[:\-_ ]?\s*0*(\d{1,3})$/i;
+
+  const HINTS = {
+    auto: 'Point at a rack QR or a feeder ID. The page works out which one it is.',
+    rack: 'Scan the QR on a rack to jump straight to that rack.',
+    feeder: 'Scan a feeder ID to open its rack location.',
+  };
+
+  const SCAN_PAGE = '/scan.html';
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------------- the scanner card (one layout for the pop-up and the page) ---------------- */
+  const CARD_HTML = `
+    <div class="scan-body">
+      <div class="seg scan-modes" role="group" aria-label="What to scan">
+        <button type="button" data-mode="auto" aria-pressed="true">Auto</button>
+        <button type="button" data-mode="rack" aria-pressed="false">Rack QR</button>
+        <button type="button" data-mode="feeder" aria-pressed="false">Feeder ID</button>
+      </div>
+      <p class="hint scan-hint" id="mode-hint"></p>
+      <div class="scan-view" id="scan-view">
+        <video id="scan-video" playsinline muted></video>
+        <div class="scan-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="scan-overlay" id="scan-overlay">
+          <p id="overlay-text">Allow the camera to scan a code.</p>
+          <button type="button" class="btn" id="cam-start">Start camera</button>
+        </div>
+      </div>
+      <div class="scan-actions">
+        <button type="button" class="btn ghost small" id="cam-switch" hidden>Switch camera</button>
+        <button type="button" class="btn ghost small" id="cam-torch" aria-pressed="false" hidden>Torch</button>
+        <button type="button" class="btn ghost small" id="cam-stop" hidden>Stop camera</button>
+        <button type="button" class="btn ghost small" id="cam-photo">Use a photo</button>
+        <input class="sr-only" type="file" id="scan-photo" accept="image/*" tabindex="-1" aria-hidden="true">
+      </div>
+      <p class="scan-status" id="scan-status" role="status" aria-live="polite"></p>
+      <form class="scan-form" id="scan-form" novalidate>
+        <label class="sr-only" for="scan-input">Type a code</label>
+        <div class="search">
+          <input class="input mono" id="scan-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Feeder ID">
+          <button class="btn ghost" type="submit">Find</button>
+        </div>
+      </form>
+      <div class="scan-result" id="scan-result" hidden>
+        <span class="label">Found</span>
+        <div class="scan-result-main" id="result-main"></div>
+        <div class="hint" id="result-sub"></div>
+        <div class="scan-result-actions">
+          <a class="btn" id="result-open" href="#">Open rack</a>
+          <button type="button" class="btn ghost" id="result-again">Scan again</button>
+        </div>
+      </div>
+      <canvas id="scan-canvas" hidden></canvas>
+    </div>`;
+  const cardHead = (close) => `<header class="modal-head"><h2 id="scan-title">Scan</h2>${close}</header>`;
+
+  const pageCard = $('scan-page');   // only scan.html has this
+  let dialog = null;                 // every other page gets a pop-up
+  if (pageCard) {
+    pageCard.innerHTML = cardHead('<a class="icon-btn scan-close" id="scan-close" href="/dashboard.html" aria-label="Close scanner">×</a>') + CARD_HTML;
+  } else {
+    dialog = document.createElement('dialog');
+    dialog.className = 'modal scan-dialog';
+    dialog.id = 'scan-dialog';
+    dialog.setAttribute('aria-labelledby', 'scan-title');
+    dialog.innerHTML = '<div class="scan-card">'
+      + cardHead('<button type="button" class="icon-btn scan-close" id="scan-close" aria-label="Close scanner">×</button>')
+      + CARD_HTML + '</div>';
+    document.body.append(dialog);
+  }
+
+  const view = $('scan-view');
+  const video = $('scan-video');
+  const canvas = $('scan-canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const overlay = $('scan-overlay');
+  const overlayText = $('overlay-text');
+  const statusEl = $('scan-status');
+  const modeHint = $('mode-hint');
+  const camStart = $('cam-start');
+  const camStop = $('cam-stop');
+  const camSwitch = $('cam-switch');
+  const camTorch = $('cam-torch');
+  const camPhoto = $('cam-photo');
+  const photoInput = $('scan-photo');
+  const form = $('scan-form');
+  const input = $('scan-input');
+  const resultBox = $('scan-result');
+  const resultMain = $('result-main');
+  const resultSub = $('result-sub');
+  const resultOpen = $('result-open');
+  const resultAgain = $('result-again');
+
+  let mode = 'auto';
+  let stream = null;
+  let detector = null;
+  let facing = 'environment';
+  let torchOn = false;
+  let looping = false;
+  let busy = false;          // a decode or a lookup is running
+  let paused = false;        // a result is on screen
+  let lastText = '';
+  let lastAt = 0;
+  let lastTick = 0;
+  let openTimer = 0;
+
+  /* ---------------- small helpers ---------------- */
+  function setStatus(message, kind) {
+    statusEl.textContent = message || '';
+    statusEl.className = 'scan-status' + (kind ? ' ' + kind : '');
+  }
+
+  function clean(raw) {
+    return String(raw || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  }
+
+  function setMode(next) {
+    mode = next;
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode));
+    });
+    modeHint.textContent = HINTS[mode];
+    input.placeholder = mode === 'rack' ? 'Rack, for example S-3 or B-12' : 'Feeder ID';
+  }
+
+  /* ---------------- what did the code say? ---------------- */
+  function readLink(text) {
+    if (!/^(https?:)?\/\//i.test(text) && text.charAt(0) !== '/') return null;
+    try {
+      const url = new URL(text, window.location.origin);
+      if (url.origin !== window.location.origin) return { external: true };
+      return { path: url.pathname + url.search + url.hash };
+    } catch { return null; }
+  }
+
+  function readRack(text, allowBare) {
+    const match = (allowBare ? RACK_BARE : RACK_PREFIXED).exec(text);
+    if (!match) return null;
+    const no = Number(match[2]);
+    if (!(no >= 1)) return null;
+    return { no, type: CONFIG.types[match[1].toUpperCase().charAt(0)] };
+  }
+
+  function buildUrl(target) {
+    const url = new URL(CONFIG.availabilityUrl, window.location.origin);
+    const type = target.type || 'small';
+    url.searchParams.set('type', type);
+    if (target.rack != null) {
+      if (target.layer != null && target.side) {
+        const coordinates = [target.rack, target.layer, String(target.side).toUpperCase()];
+        if (target.slot != null) coordinates.push(target.slot);
+        url.hash = coordinates.join('-');
+      } else {
+        url.hash = `rack-${target.rack}`;
+      }
+    }
+    return url.pathname + url.search + url.hash;
+  }
+
+  function describe(t) {
+    const parts = [];
+    if (t.rack != null) parts.push(`${t.type ? t.type.charAt(0).toUpperCase() + t.type.slice(1) + ' rack' : 'Rack'} ${t.rack}`);
+    if (t.layer != null) parts.push(`Layer ${t.layer}`);
+    if (t.side) parts.push(({ L: 'Left', R: 'Right' })[String(t.side).toUpperCase()] || String(t.side));
+    if (t.slot != null) parts.push(`Slot ${t.slot}`);
+    return parts.join(' · ');
+  }
+
+  async function locate(query) {
+    if (!CONFIG.lookupUrl) return { target: { find: query }, name: query, handedOver: true };
+
+    const response = await fetch(CONFIG.lookupUrl.replace('{q}', encodeURIComponent(query)), {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    if (response.status === 401) { window.App.showLogin(); return null; }
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('The lookup did not work. Please try again.');
+
+    let data = await response.json().catch(() => null);
+    if (Array.isArray(data)) data = data[0];
+    if (!data || data.rack == null) return null;
+    return {
+      target: { rack: data.rack, type: data.type || data.rackType, layer: data.layer, side: data.side, slot: data.slot },
+      name: data.name || data.item || query,
+    };
+  }
+
+  /* ---------------- show the result and go ---------------- */
+  function showResult({ main, sub, url }) {
+    resultMain.textContent = main;
+    resultSub.textContent = sub || '';
+    resultOpen.setAttribute('href', url);
+    resultBox.hidden = false;
+    paused = true;
+    window.clearTimeout(openTimer);
+    if (CONFIG.autoOpen) {
+      setStatus('Opening…', 'ok');
+      openTimer = window.setTimeout(() => { resetResult(); closeScanner(); window.App.go(url); }, CONFIG.openDelayMs);
+    }
+  }
+
+  function fail(message) {
+    window.clearTimeout(openTimer);
+    resultBox.hidden = true;
+    setStatus(message, 'err');
+    // keep scanning after a miss
+    window.setTimeout(() => { paused = false; }, 1500);
+  }
+
+  function resetResult() {
+    window.clearTimeout(openTimer);
+    resultBox.hidden = true;
+    paused = false;
+    lastText = '';
+    setStatus(stream ? 'Point the camera at a code.' : '');
+  }
+
+  async function resolve(raw) {
+    const text = clean(raw);
+    if (!text) return;
+    paused = true;
+    busy = true;
+    try {
+      const link = readLink(text);
+      if (link && link.external) { fail('That code points to another website, so it was not opened.'); return; }
+
+      if (mode !== 'feeder') {
+        if (link && link.path) {
+          showResult({ main: 'Opening link', sub: text, url: link.path });
+          return;
+        }
+        const rack = readRack(text, mode === 'rack');
+        if (rack) {
+          showResult({ main: describe({ rack: rack.no, type: rack.type }), sub: 'Rack code', url: buildUrl({ rack: rack.no, type: rack.type }) });
+          return;
+        }
+        if (mode === 'rack') { fail('That does not look like a rack code. Rack codes look like RACK:S:3.'); return; }
+      }
+
+      setStatus('Looking for ' + text + '…');
+      const found = await locate(text);
+      if (!found) { fail('Nothing found for "' + text + '".'); return; }
+
+      showResult({
+        main: found.handedOver ? text : describe(found.target) || found.name,
+        sub: found.handedOver ? 'Opening the rack finder' : found.name,
+        url: buildUrl(found.target),
+      });
+    } catch (error) {
+      fail(error && error.message ? error.message : 'Something went wrong. Please try again.');
+    } finally {
+      busy = false;
+    }
+  }
+
+  /* ---------------- camera ---------------- */
+  async function makeDetector() {
+    if (!('BarcodeDetector' in window)) return null;
+    try {
+      const supported = await window.BarcodeDetector.getSupportedFormats();
+      const wanted = ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'itf', 'codabar', 'data_matrix']
+        .filter((format) => supported.includes(format));
+      return wanted.length ? new window.BarcodeDetector({ formats: wanted }) : null;
+    } catch { return null; }
+  }
+
+  function decodeWithJsQr(source, sw, sh, attempts) {
+    if (typeof window.jsQR !== 'function' || !sw || !sh) return null;
+    const scale = Math.min(1, 640 / Math.max(sw, sh));
+    const w = Math.max(1, Math.round(sw * scale));
+    const h = Math.max(1, Math.round(sh * scale));
+    canvas.width = w;
+    canvas.height = h;
+    ctx.drawImage(source, 0, 0, w, h);
+    const image = ctx.getImageData(0, 0, w, h);
+    const code = window.jsQR(image.data, w, h, { inversionAttempts: attempts });
+    return code ? code.data : null;
+  }
+
+  async function tick(time) {
+    if (!looping) return;
+    window.requestAnimationFrame(tick);
+    if (paused || busy || time - lastTick < 110 || video.readyState < 2) return;
+    lastTick = time;
+    busy = true;
+    let text = null;
+    try {
+      if (detector) {
+        const codes = await detector.detect(video);
+        if (codes.length) text = codes[0].rawValue;
+      } else {
+        text = decodeWithJsQr(video, video.videoWidth, video.videoHeight, 'dontInvert');
+      }
+    } catch { /* a bad frame is fine, try the next one */ }
+    busy = false;
+
+    if (!text) return;
+    const now = Date.now();
+    if (text === lastText && now - lastAt < 2500) return;   // same code still in view
+    lastText = text;
+    lastAt = now;
+    if (navigator.vibrate) navigator.vibrate(60);
+    resolve(text);
+  }
+
+  function showCameraButtons(on) {
+    camStop.hidden = !on;
+    if (!on) { camSwitch.hidden = true; camTorch.hidden = true; }
+  }
+
+  async function startCamera() {
+    if (stream) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      overlayText.textContent = window.isSecureContext
+        ? 'This browser cannot open the camera. Use "Use a photo" or type the code below.'
+        : 'The camera only works on https:// pages. Open the site over https, or use "Use a photo" or type the code below.';
+      return;
+    }
+    camStart.disabled = true;
+    overlayText.textContent = 'Starting the camera…';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      });
+      video.srcObject = stream;
+      await video.play();
+      detector = await makeDetector();
+      overlay.hidden = true;
+      view.classList.add('live');
+      showCameraButtons(true);
+      setStatus('Point the camera at a code.');
+
+      const track = stream.getVideoTracks()[0];
+      const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+      camTorch.hidden = !caps.torch;
+      torchOn = false;
+      camTorch.setAttribute('aria-pressed', 'false');
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        camSwitch.hidden = devices.filter((d) => d.kind === 'videoinput').length < 2;
+      } catch { camSwitch.hidden = true; }
+
+      if (!looping) { looping = true; window.requestAnimationFrame(tick); }
+    } catch (error) {
+      stopCamera();
+      const name = error && error.name;
+      overlayText.textContent = name === 'NotAllowedError' || name === 'SecurityError'
+        ? 'Camera permission is blocked. Allow it in the browser settings, or type the code below.'
+        : name === 'NotFoundError'
+          ? 'No camera was found. Use "Use a photo" or type the code below.'
+          : 'The camera could not start. Use "Use a photo" or type the code below.';
+    } finally {
+      camStart.disabled = false;
+    }
+  }
+
+  function stopCamera() {
+    looping = false;
+    if (stream) stream.getTracks().forEach((track) => track.stop());
+    stream = null;
+    video.srcObject = null;
+    view.classList.remove('live');
+    overlay.hidden = false;
+    showCameraButtons(false);
+  }
+
+  async function toggleTorch() {
+    const track = stream && stream.getVideoTracks()[0];
+    if (!track) return;
+    try {
+      torchOn = !torchOn;
+      await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+      camTorch.setAttribute('aria-pressed', String(torchOn));
+    } catch {
+      torchOn = false;
+      camTorch.setAttribute('aria-pressed', 'false');
+      camTorch.hidden = true;
+    }
+  }
+
+  /* ---------------- photo fallback (works without the live camera) ---------------- */
+  async function readPhoto(file) {
+    if (!file) return;
+    setStatus('Reading the photo…');
+    try {
+      const bitmap = await createImageBitmap(file);
+      let text = null;
+      const photoDetector = detector || await makeDetector();
+      if (photoDetector) {
+        try {
+          const codes = await photoDetector.detect(bitmap);
+          if (codes.length) text = codes[0].rawValue;
+        } catch { /* fall through to jsQR */ }
+      }
+      if (!text) text = decodeWithJsQr(bitmap, bitmap.width, bitmap.height, 'attemptBoth');
+      if (bitmap.close) bitmap.close();
+      if (text) resolve(text);
+      else setStatus('No code found in that photo. Try again, closer and in better light.', 'err');
+    } catch {
+      setStatus('That photo could not be read.', 'err');
+    }
+  }
+
+  /* ---------------- start the camera by itself when it was allowed before ---------------- */
+  function autoStart() {
+    if (stream || !navigator.permissions || !navigator.permissions.query) return;
+    navigator.permissions.query({ name: 'camera' })
+      .then((state) => { if (state.state === 'granted') startCamera(); })
+      .catch(() => { /* not supported, the Start button is enough */ });
+  }
+
+  /* ---------------- wiring ---------------- */
+  document.querySelectorAll('[data-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => setMode(btn.dataset.mode));
+  });
+  camStart.addEventListener('click', startCamera);
+  camStop.addEventListener('click', () => { stopCamera(); setStatus(''); });
+  camSwitch.addEventListener('click', async () => {
+    facing = facing === 'environment' ? 'user' : 'environment';
+    stopCamera();
+    await startCamera();
+  });
+  camTorch.addEventListener('click', toggleTorch);
+  camPhoto.addEventListener('click', () => photoInput.click());
+  photoInput.addEventListener('change', () => {
+    const file = photoInput.files && photoInput.files[0];
+    photoInput.value = '';
+    readPhoto(file);
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    resolve(input.value);
+    input.select();
+  });
+  resultAgain.addEventListener('click', resetResult);
+  resultOpen.addEventListener('click', () => { window.clearTimeout(openTimer); closeScanner(); });
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stopCamera(); });
+  window.addEventListener('pagehide', stopCamera);
+  window.addEventListener('pageshow', (event) => { if (event.persisted) resetResult(); });
+
+  setMode('auto');
+  window.addEventListener('app:view', () => closeScanner());
+
+  /* ---------------- pop-up behaviour (pages that are not scan.html) ---------------- */
+  function openScanner() {
+    if (!dialog) return;
+    resetResult();
+    if (!dialog.open) {
+      if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    }
+    autoStart();
+  }
+
+  function closeScanner() {
+    if (!dialog || !dialog.open) return;
+    if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');
+  }
+
+  if (dialog) {
+    $('scan-close').addEventListener('click', closeScanner);
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) closeScanner(); });
+    // Esc, the close button and the dimmed background all end up here: switch the camera off.
+    dialog.addEventListener('close', () => { stopCamera(); resetResult(); });
+
+    // Any "Scan" link (the sidebar one included) or a [data-open-scan] button opens the pop-up instead of the page.
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const trigger = event.target.closest && event.target.closest('[data-open-scan], a[href]');
+      if (!trigger) return;
+      let opens = trigger.hasAttribute('data-open-scan');
+      if (!opens) {
+        try { opens = new URL(trigger.href, window.location.href).pathname.toLowerCase() === SCAN_PAGE.toLowerCase(); }
+        catch { opens = false; }
+      }
+      if (!opens) return;
+      event.preventDefault();
+      openScanner();
+    }, true);   // capture phase: runs before the page-change spinner in topbar.js
+  } else {
+    autoStart();
+  }
+})();
+</script>
+<script>
+//history.js
+(() => {
+  'use strict';
+
+  const SIDE_NAME = { L: 'Left', R: 'Right' };
+  const PAGE_SIZE = 10;
+  const $ = (selector) => document.querySelector(selector);
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rackTypeLabel = (item) => item.rackType === 'big' ? 'Big Rack' : 'Small Rack';
+  const rackLabel = (item) => `${rackTypeLabel(item)} ${item.rack}`;
+  const fmt = (value) => (value ? new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
+  let placed = [];
+  let history = [];
+  let filter = 'all';
+  let page = 0;
+  const XMARK = '<svg class="xmark" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const actionBadge = (type) => type === 'placed'
+    ? '<span class="badge placed"><span class="dot" aria-hidden="true"></span>Placed</span>'
+    : `<span class="badge removed">${XMARK}Removed</span>`;
+
+  async function getJSON(url) {
+    let response;
+    try { response = await fetch(url, { credentials: 'same-origin' }); }
+    catch { throw new Error('Could not reach the server. Check that the app server is running.'); }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.error || 'The request could not be completed.');
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
+  function renderHistory() {
+    const query = $('#hist-search').value.trim().toUpperCase();
+    const rows = history.filter((event) => (filter === 'all' || event.type === filter) && (!query || event.serial.toUpperCase().includes(query)));
+    $('#hist-count').textContent = `${rows.length.toLocaleString()} of ${history.length.toLocaleString()} entries`;
+    const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    page = Math.min(page, pageCount - 1);
+    const pageRows = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+    const firstShown = page * PAGE_SIZE + 1;
+    const lastShown = Math.min((page + 1) * PAGE_SIZE, rows.length);
+    $('#hist-page-label').textContent = rows.length
+      ? `Page ${page + 1} of ${pageCount} · Showing ${firstShown}–${lastShown} of ${rows.length}`
+      : 'No entries to show';
+    $('#hist-prev').disabled = page === 0;
+    $('#hist-next').disabled = page >= pageCount - 1;
+    $('#hist-body').innerHTML = pageRows.length ? pageRows.map((event) => `
+      <tr>
+        <td class="mono">${esc(event.serial)}</td>
+        <td>${esc(event.by || '—')}</td>
+        <td>${esc(rackTypeLabel(event))}</td>
+        <td>${esc(event.rack)}</td>
+        <td>${esc(event.layer)}</td>
+        <td>${esc(SIDE_NAME[event.side] || '')}</td>
+        <td>${esc(event.slot)}</td>
+        <td>${esc(fmt(event.at))}</td>
+        <td>${actionBadge(event.type)}</td>
+      </tr>`).join('') : `<tr><td colspan="9" class="empty-note">${history.length ? 'No entries match.' : 'Nothing yet. Placed and removed items will show up here.'}</td></tr>`;
+  }
+
+  function downloadPlaced() {
+    const cell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const heading = ['Feeder Id', 'Rack', 'Layer', 'Side', 'Slot', 'Placed at', 'Placed by'];
+    const rows = [heading, ...placed.map((item) => [item.feederId, rackLabel(item), item.layer, SIDE_NAME[item.side], item.slot, item.placedAt ? new Date(item.placedAt).toISOString() : '', item.by])];
+    const csv = '\ufeff' + rows.map((row) => row.map(cell).join(',')).join('\r\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    link.download = `placed-parts-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  async function init() {
+    try {
+      const [placementData, historyData] = await Promise.all([
+        getJSON('/api/placements'),
+        getJSON('/api/history?limit=5000'),
+      ]);
+      placed = placementData.placements || [];
+      history = historyData.events || [];
+      $('#placed-count').textContent = `${placed.length.toLocaleString()} item${placed.length === 1 ? '' : 's'} currently placed in the racks.`;
+      $('#export-btn').disabled = !placed.length;
+      renderHistory();
+    } catch (error) {
+      $('#placed-count').textContent = error.message;
+      $('#hist-count').textContent = '';
+      $('#hist-body').innerHTML = `<tr><td colspan="9" class="empty-note">${esc(error.message)}</td></tr>`;
+      $('#export-btn').disabled = true;
+    }
+  }
+
+  $('#hist-action-filter').addEventListener('change', (event) => {
+    filter = event.target.value;
+    page = 0;
+    renderHistory();
+  });
+  $('#hist-search').addEventListener('input', () => {
+    page = 0;
+    renderHistory();
+  });
+  $('#hist-prev').addEventListener('click', () => {
+    page = Math.max(0, page - 1);
+    renderHistory();
+  });
+  $('#hist-next').addEventListener('click', () => {
+    page += 1;
+    renderHistory();
+  });
+  $('#export-btn').addEventListener('click', downloadPlaced);
+  window.HistoryView = { load: init };
+})();
+
+</script>
+<script>
+// Account chip in the sidebar: profile details and log out (the top bar is gone).
+(() => {
+  'use strict';
+  let bound = false;
+
+  async function init() {
+    await window.RackAuth?.ready;
+    const account = window.RackAuth?.getSession();
+    if (!account) return;
+    const displayName = account.displayName || account.fullName || account.username || 'Guest';
+    const role = account.role || 'Guest access';
+    const initial = displayName.trim().charAt(0).toUpperCase() || 'G';
+    const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    set('user-name', displayName); set('user-role', role); set('user-avatar', initial);
+    set('profile-avatar', initial); set('profile-name', displayName); set('profile-role', role);
+    set('profile-username', account.username || 'guest'); set('profile-area', account.area || 'Rack Availability');
+    document.getElementById('account-btn').setAttribute('aria-label', `Account: ${displayName}`);
+    document.getElementById('account-btn').title = `${displayName} \u00b7 ${role}`;
+    if (bound) return;
+    bound = true;
+
+    const dialog = document.getElementById('profile-dialog');
+    const closeProfile = () => { if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open'); };
+    document.getElementById('account-btn').addEventListener('click', () => {
+      if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    });
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      closeProfile();
+      window.RackAuth.logout();
+    });
+    dialog.querySelector('#profile-close').addEventListener('click', closeProfile);
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) closeProfile(); });
+  }
+
+  window.TopbarApp = { init() { return init().catch((error) => console.error('Account setup failed:', error)); } };
+})();
+</script>
+<script>
+// Registers the service worker (needs https or localhost).
+//pwa.js
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* offline support is optional */ });
+  });
+}
+
+</script>
+</body>
+</html>

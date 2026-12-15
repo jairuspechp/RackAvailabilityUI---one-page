@@ -1,0 +1,14 @@
+{
+  "name": "rack-availability",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rack Availability web app",
+  "scripts": {
+    "dev": "node Database/server.js",
+    "start": "node Database/server.js",
+    "set-password": "node Database/set-password.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

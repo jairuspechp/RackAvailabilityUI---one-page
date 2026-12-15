@@ -1,0 +1,6 @@
+Admin —
+ username: admin, 
+password: xzmgTmI_XJzg4jihqRDB3vQRzBtGWgpL
+Guest — 
+username: guest, 
+password: RKKLN3XYzOlsgECGmx9MmBAJxIiMXYAt

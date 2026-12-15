@@ -1,0 +1,14 @@
+{
+  "name": "Rack Availability",
+  "short_name": "Racks",
+  "description": "Place items by serial number and see rack availability at a glance.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7fbf7",
+  "theme_color": "#f7fbf7",
+  "icons": [
+    { "src": "../Img/RTdbX.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
