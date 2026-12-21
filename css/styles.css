@@ -191,7 +191,7 @@ button, input { font: inherit; color: inherit; }
 .lot-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .9rem; }
 .legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .85rem; color: var(--muted); font-weight: 600; }
 .legend i { display: inline-block; width: 16px; height: 12px; border-radius: 3px; margin-right: .4rem; vertical-align: -1px; }
-.legend .l-free { background: var(--free-bg); border: 1.5px dashed var(--free); }
+.legend .l-free { background: var(--free-bg); border: 1.5px solid color-mix(in srgb, var(--free) 45%, var(--line)); }
 .legend .l-taken { background: var(--taken); }
 .legend .l-part { background: linear-gradient(90deg, color-mix(in srgb, var(--taken) 55%, transparent) 50%, var(--free-bg) 50%); border: 1.5px solid var(--free); }
 .legend .l-sel { border: 2px solid var(--sel); }
@@ -1441,3 +1441,249 @@ dialog.modal::backdrop { background: rgba(14,32,20,.45); backdrop-filter: blur(2
   .layout[data-view="history"] > section { width: 100%; max-width: 1100px; margin-inline: auto; }
 }
 .layout.single { grid-template-columns: minmax(0, 1fr); }
+
+/* rack bay boxes: no dashed line when idle, a slightly stronger solid border; a broken (dashed) line in the same border colour on hover */
+.half-preview { --hp-border: color-mix(in srgb, var(--free) 45%, var(--line)); border-width: 1.5px; border-style: solid; border-color: var(--hp-border); }
+.half-preview.part { --hp-border: color-mix(in srgb, var(--taken) 60%, var(--line)); }
+.half-preview.full { --hp-border: var(--taken); }
+.half-preview:hover { border-style: dashed; border-color: var(--hp-border); }
+
+/* Feeder Id search sits in the header row; the legend sits in the right corner of the row below */
+.lot-head { position: relative; z-index: 6; }
+.lot-head .search { flex: 1 1 320px; max-width: 520px; min-width: 0; }
+.layout.rack-availability .lot-head .input, .layout.rack-availability .lot-head .search .btn { min-height: 40px; }
+.rack-search .legend { margin-left: auto; flex: 0 0 auto; justify-content: flex-end; }
+
+/* legend in the top-right corner of the header, with the Scan / Print buttons tucked under it */
+.lot-head .lot-actions { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: .45rem; }
+.lot-head .lot-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.lot-head .lot-actions .rack-scan-open, .lot-head .lot-actions .rack-qr-open { margin-left: 0; }
+.lot-head .lot-actions .legend { justify-content: flex-end; }
+
+/* QR buttons level with the Search button; legend sits snug above the rack list */
+.lot-head { align-items: center; margin-bottom: .35rem; }
+.layout.rack-availability .lot-head { margin-bottom: .35rem; }
+.lot-head .lot-actions { flex-direction: row; align-items: center; }
+.lot-head .lot-buttons { flex-wrap: nowrap; align-items: center; }
+.layout.rack-availability .lot-head .lot-buttons .btn { min-height: 40px; }
+.rack-search { margin-bottom: .2rem; gap: .2rem .8rem; }
+.rack-search .legend { margin-left: auto; }
+
+/* rack boxes: each has its own lighter border as the separator; hover turns it into a broken line of the same colour */
+.layout.rack-availability #lot .half-preview {
+  --hp-border: color-mix(in srgb, var(--free) 32%, var(--surface));
+  border: 2px solid var(--hp-border);
+}
+.layout.rack-availability #lot .half-preview.part { --hp-border: color-mix(in srgb, var(--taken) 38%, var(--surface)); }
+.layout.rack-availability #lot .half-preview.full { --hp-border: color-mix(in srgb, var(--taken) 55%, #fff); }
+.layout.rack-availability #lot .half-preview:hover { border-style: dashed; border-color: var(--hp-border); }
+.layout.rack-availability #lot .rack-select .frame > .layer,
+.rack .layer { border-bottom: 0; }
+
+/* legend ends flush with the right edge of the racks (the rack list's inner padding + its 1px border) */
+.layout.rack-availability { --lot-pad: .75rem; }
+@media (max-height: 560px) { .layout.rack-availability { --lot-pad: .35rem; } }
+@media (max-width: 600px) { .layout.rack-availability { --lot-pad: .5rem; } }
+.layout.rack-availability .rack-search .legend { margin-right: calc(var(--lot-pad) + 1px); }
+
+/* rack usage: a box that fills left to right with the share of slots used, number and percentage on top */
+.layout.rack-availability #lot .plate { position: relative; overflow: hidden; background: color-mix(in srgb, var(--free) 10%, var(--surface)); border: 1.5px solid color-mix(in srgb, var(--free) 35%, var(--surface)); border-radius: 8px; padding: 0 .6rem; min-width: 7.5rem; text-align: center; justify-content: center; }
+.plate .plate-fill { position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); background: linear-gradient(90deg, #f9c15e, #f2923f); box-shadow: inset -2px 0 0 #d9722b; transition: width .3s ease; }
+.plate .plate-text { position: relative; z-index: 1; font-variant-numeric: tabular-nums; }
+.plate.dynamic { background: color-mix(in srgb, #f6b24f 38%, var(--surface)); border-color: color-mix(in srgb, #e8893a 55%, var(--surface)); }
+.place-inline { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.place-inline .input { flex: 1 1 11rem; min-width: 0; min-height: 40px; }
+.slot-card .error { margin: 0; }
+.modal form.place-inline { flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: .5rem; min-height: 0; }
+.modal form.place-inline .input { flex: 1 1 11rem; width: auto; height: 40px; min-height: 40px; }
+/* occupied slots stand out in a warm amber against the green available slots */
+.slot.taken { background: linear-gradient(180deg, #f9c768, #f3a24a); border: 1.5px solid #e08a35; color: #4a2705; }
+.slot.taken .n, .slot.taken .sn { color: #4a2705; opacity: 1; }
+.slot.taken:hover { filter: brightness(.97); }
+.slot-card .badge.taken { background: #fde3b4; color: #8a4a0d; }
+/* bay boxes that hold items use the same amber as occupied slots */
+.layout.rack-availability #lot .half-preview.part { --hp-border: #f0b866; background: color-mix(in srgb, #f6b24f 32%, var(--surface)); color: #6b3a08; }
+.layout.rack-availability #lot .half-preview.full { --hp-border: #e8a14d; background: linear-gradient(180deg, #f9c768, #f3a24a); color: #4a2705; }
+.legend .l-part { background: linear-gradient(90deg, #f6b24f 50%, var(--free-bg) 50%); border: 1.5px solid #e8a14d; }
+.legend .l-taken { background: linear-gradient(180deg, #f9c768, #f3a24a); border: 1.5px solid #e08a35; }
+/* history on phones: each entry becomes a card so every detail is visible without side-scrolling */
+@media (max-width: 640px) {
+  .layout[data-view="history"] .tablewrap { overflow: visible; border: 0; border-radius: 0; background: transparent; }
+  .layout[data-view="history"] .tbl, .layout[data-view="history"] .tbl tbody { display: block; width: 100%; }
+  .layout[data-view="history"] .tbl thead { display: none; }
+  .layout[data-view="history"] .tbl tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem .75rem; align-items: start; margin: 0 0 .65rem; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .layout[data-view="history"] .tbl tbody tr:nth-child(even), .layout[data-view="history"] .tbl tbody tr:hover { background: var(--surface); }
+  .layout[data-view="history"] .tbl td { display: block; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; min-width: 0; font-size: .88rem; font-weight: 700; color: var(--ink); }
+  .layout[data-view="history"] .tbl td::before { content: attr(data-label); display: block; margin-bottom: .1rem; font-size: .66rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .layout[data-view="history"] .tbl td[data-label="Feeder Id"] { grid-column: 1 / 3; font-size: 1rem; }
+  .layout[data-view="history"] .tbl td[data-label="Action"] { grid-column: 3; grid-row: 1; justify-self: end; text-align: right; }
+  .layout[data-view="history"] .tbl td[data-label="Action"]::before { text-align: right; }
+  .layout[data-view="history"] .tbl td[data-label="User"], .layout[data-view="history"] .tbl td[data-label="Date and time"] { grid-column: 1 / -1; }
+  .layout[data-view="history"] .tbl td.empty-note { grid-column: 1 / -1; text-align: center; font-weight: 600; }
+  .layout[data-view="history"] .tbl td.empty-note::before { content: none; }
+}
+/* rack detail dialog: slot details sit above the slot grid, headings are centred, the X turns red on hover */
+dialog.modal.rack-detail-dialog .modal-head { position: relative; justify-content: center; padding-inline: 3.75rem; }
+.detail-dialog-title { flex: 0 1 auto; justify-items: center; text-align: center; }
+.detail-dialog-title h2, .detail-dialog-title .hint { text-align: center; }
+dialog.modal.rack-detail-dialog #close-rack-detail { position: absolute; right: 1.1rem; top: 50%; transform: translateY(-50%); transition: background .15s ease, color .15s ease, border-color .15s ease; }
+dialog.modal.rack-detail-dialog #close-rack-detail:hover, dialog.modal.rack-detail-dialog #close-rack-detail:focus-visible { background: var(--danger, #c62828); border-color: var(--danger, #c62828); color: #fff; }
+#detail-slot-info { padding: 1rem clamp(.75rem, 2vw, 1.5rem) 0; margin-top: 0; }
+#detail-slot-info:empty { display: none; }
+#detail-slot-info .slot-card { text-align: center; justify-items: center; }
+#detail-slot-info .slot-actions, #detail-slot-info .place-inline { justify-content: center; }
+.detail-layer h3, .slot-side h4 { text-align: center; }
+@media (max-width: 640px) {
+  dialog.modal.rack-detail-dialog .modal-head { padding-inline: 3.25rem; }
+  dialog.modal.rack-detail-dialog #close-rack-detail { right: .6rem; }
+  .detail-dialog-title { flex: 1 1 auto; }
+}
+
+/* slot buttons: the Feeder Id is shown in full (never cut off with "...") */
+.slot .sn { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.detail-layer .slot-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+@media (max-width: 560px) {
+  .detail-layer .slot-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+}
+
+/* slot buttons: text sits in the middle */
+.slot { text-align: center; justify-items: center; }
+
+/* the dialog title (location of the selected slot) stays pinned at the top while the slots scroll */
+dialog.modal.rack-detail-dialog .modal-head { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.modal-head .detail-dialog-title { flex: 1 1 auto; min-width: 0; }
+
+/* Feeder Id strip: attached directly above the slot grid (it sits between the header and the slots) */
+dialog.modal.rack-detail-dialog #detail-slot-info {
+  position: static;
+  margin: 0;
+  padding: .7rem clamp(.75rem, 2vw, 1.5rem);
+  background: color-mix(in srgb, var(--brand) 9%, var(--surface));
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+#detail-slot-info:empty { display: none; }
+#detail-slot-info .slot-card {
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  gap: .4rem;
+}
+#detail-slot-info .error:empty { display: none; }
+
+/* remove the extra gap and line between the strip and the slots */
+#detail-slots { padding-top: .75rem; }
+.detail-layer { border-top: 0; padding-top: 0; }
+
+/* Selected slot: clearly different from the orange used for occupied slots */
+.slot.sel {
+  outline: 3px solid #1d3b2a;
+  outline-offset: 1px;
+}
+/* selected + available: solid green */
+.slot.sel:not(.taken) {
+  background: var(--free);
+  border: 1.5px solid var(--free);
+  color: #fff;
+}
+.slot.sel:not(.taken) .n { color: #fff; opacity: 1; }
+/* selected + holds an item: blue instead of orange */
+.slot.sel.taken {
+  background: linear-gradient(180deg, #5b9bf0, #2f6fd6);
+  border: 1.5px solid #1f57b0;
+  color: #fff;
+  outline-color: #1f57b0;
+}
+.slot.sel.taken .n,
+.slot.sel.taken .sn { color: #fff; }
+
+/* toast is a popover so it shows above open modals (top layer) */
+.toast[popover] {
+  top: auto; right: auto; left: 50%;
+  margin: 0; border: 0; overflow: visible;
+}
+
+/* badge + fill choice under the dialog title */
+.detail-badge { display: flex; justify-content: center; min-height: 1.5rem; }
+.detail-badge:empty { display: none; }
+.next-fill { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.next-fill .input { width: auto; min-height: 34px; padding: 0 .6rem; font-size: .85rem; cursor: pointer; }
+
+/* LEFT / RIGHT stand out */
+.side-tag { display: inline-block; padding: .05em .55em; border-radius: 999px; color: #fff; font-weight: 900; letter-spacing: .08em; }
+.side-tag.side-L { background: #0f766e; }
+.side-tag.side-R { background: #6d3fc0; }
+dialog.modal.rack-detail-dialog[data-side="L"] .modal-head { box-shadow: inset 0 5px 0 #0f766e; }
+dialog.modal.rack-detail-dialog[data-side="R"] .modal-head { box-shadow: inset 0 5px 0 #6d3fc0; }
+
+/* ===== Append this whole file to the END of styles.css ===== */
+
+/* toast is a popover so it shows above open modals (top layer) */
+.toast[popover] {
+  top: auto; right: auto; left: 50%;
+  margin: 0; border: 0; overflow: visible;
+}
+
+/* badge under the dialog title */
+.detail-badge { display: flex; justify-content: center; min-height: 1.5rem; }
+.detail-badge:empty { display: none; }
+
+/* LEFT / RIGHT stand out */
+.side-tag { display: inline-block; padding: .05em .55em; border-radius: 999px; color: #fff; font-weight: 900; letter-spacing: .08em; }
+.side-tag.side-L { background: #0f766e; }
+.side-tag.side-R { background: #6d3fc0; }
+dialog.modal.rack-detail-dialog[data-side="L"] .modal-head { box-shadow: inset 0 5px 0 #0f766e; }
+dialog.modal.rack-detail-dialog[data-side="R"] .modal-head { box-shadow: inset 0 5px 0 #6d3fc0; }
+
+/* pop-up that appears only after the last slot of a bay is filled */
+dialog.modal.bay-full-dialog { width: min(440px, calc(100vw - 1.5rem)); }
+dialog.modal.bay-full-dialog[open] { flex-direction: column; }
+dialog.modal.bay-full-dialog .modal-head { justify-content: center; }
+.bay-full-body { display: grid; gap: 1rem; padding: 1.1rem 1.25rem 1.25rem; text-align: center; }
+.bay-full-actions { display: grid; gap: .6rem; }
+.bay-full-actions .btn { width: 100%; height: auto; min-height: 46px; padding-block: .55rem; white-space: normal; }
+.bay-full-actions [hidden] { display: none !important; }
+
+/* Left / Right switch inside the dialog */
+.side-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--brand) 10%, var(--surface)); }
+.side-pick { display: inline-flex; align-items: baseline; gap: .4rem; min-height: 40px; padding: 0 1.2rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: .95rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.side-pick small { font-size: .68rem; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: .85; }
+.side-pick:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--brand) 18%, transparent); color: var(--ink); }
+.side-pick.side-L[aria-pressed="true"] { background: #0f766e; color: #fff; box-shadow: 0 1px 4px rgba(15, 118, 110, .45); }
+.side-pick.side-R[aria-pressed="true"] { background: #6d3fc0; color: #fff; box-shadow: 0 1px 4px rgba(109, 63, 192, .45); }
+@media (max-width: 560px) { .side-pick { padding: 0 .9rem; min-height: 44px; } }
+
+/* rack list: one box per layer (Left / Right is chosen inside the modal) */
+.layout.rack-availability #lot .rack-select .sides { display: none; }
+.layout.rack-availability #lot .rack-select .frame > .layer { grid-template-columns: 1fr; }
+@media (max-width: 600px) {
+  .layout.rack-availability #lot .rack-select .frame > .layer { grid-template-columns: 1fr; }
+}
+
+/* layer box: shows slots used, and the layer number while hovered or focused */
+.layer-preview { position: relative; }
+.layer-preview .lp-layer { display: none; white-space: nowrap; }
+.layer-preview:hover .lp-count, .layer-preview:focus-visible .lp-count { display: none; }
+.layer-preview:hover .lp-layer, .layer-preview:focus-visible .lp-layer { display: inline; }
+
+/* hovering a layer: big, bold, highlighted "LAYER N" */
+.layout.rack-availability #lot .layer-preview:hover,
+.layout.rack-availability #lot .layer-preview:focus-visible {
+  background: var(--free);
+  --hp-border: var(--free);
+  border-style: solid;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(23, 59, 34, .35);
+  z-index: 1;
+}
+.layer-preview .lp-layer {
+  font-size: clamp(.95rem, 1.5vw, 1.45rem);
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+}
+@media (max-width: 600px) { .layer-preview .lp-layer { font-size: .95rem; letter-spacing: .04em; } }

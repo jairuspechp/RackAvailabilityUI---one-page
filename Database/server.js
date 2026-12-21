@@ -150,6 +150,22 @@ async function migrateSqliteRackType(client) {
     await client.query('ALTER TABLE rack_history_v2 RENAME TO rack_history');
   }
 
+  // Slot limits changed (small racks 41 slots, big racks dynamic): rebuild older tables whose CHECK constraints still cap slots.
+  for (const table of ['rack_placements', 'rack_history']) {
+    const [defs] = await client.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", [table]);
+    const oldSql = defs[0]?.sql || '';
+    if (!/slot_no <= 40|slot_no <= 20|BETWEEN 1 AND 40/.test(oldSql)) continue;
+    const newSql = oldSql
+      .replace(/CREATE TABLE\s+"?\w+"?/i, `CREATE TABLE ${table}_slots_new`)
+      .replace(/slot_no BETWEEN 1 AND 40/g, 'slot_no BETWEEN 1 AND 999')
+      .replace(/slot_no <= 40/g, 'slot_no <= 41')
+      .replace(/slot_no <= 20/g, 'slot_no <= 999');
+    await client.query(newSql);
+    await client.query(`INSERT INTO ${table}_slots_new SELECT * FROM ${table}`);
+    await client.query(`DROP TABLE ${table}`);
+    await client.query(`ALTER TABLE ${table}_slots_new RENAME TO ${table}`);
+  }
+
   await client.query('CREATE INDEX IF NOT EXISTS rack_placements_rack_idx ON rack_placements (rack_type, rack_no, layer_no, side, slot_no)');
   await client.query('CREATE INDEX IF NOT EXISTS rack_history_rack_time_idx ON rack_history (rack_type, rack_no, occurred_at, id)');
   await client.query('CREATE INDEX IF NOT EXISTS rack_history_feeder_time_idx ON rack_history (feeder_id, occurred_at, id)');
@@ -310,11 +326,10 @@ async function api(req, res, url) {
     return json(res, 200, { user: sessionUser }, { 'Set-Cookie': sessionCookie(req, token, SESSION_TTL_MS / 1000) });
   }
 
-  if (route === '/api/auth/session' && req.method === 'GET') {
-    const session = requestSession(req);
-    if (!session) return json(res, 401, { error: 'Sign in to continue.' });
-    return json(res, 200, { user: session.user });
-  }
+ if (route === '/api/auth/session' && req.method === 'GET') {
+  const session = requestSession(req);
+  return json(res, 200, { user: session ? session.user : null });
+}
 
   if (route === '/api/auth/logout' && req.method === 'POST') {
     const cookie = String(req.headers.cookie || '').split(';').map((part) => part.trim());
@@ -367,7 +382,7 @@ async function api(req, res, url) {
     const side = String(body.side || '').toUpperCase();
     const slot = Number(body.slot);
     const maxLayer = rackType === 'big' ? 3 : 5;
-    const maxSlot = rackType === 'big' ? 20 : 40;
+    const maxSlot = rackType === 'big' ? 999 : 41;
     if (!validFeeder(feederId)) throw new HttpError(400, 'Use 5 letters or numbers, a space, then 6 letters or numbers.');
     if (!['small', 'big'].includes(rackType) || !Number.isInteger(rack) || rack < 1 || rack > (rackType === 'big' ? 4 : 8) || !Number.isInteger(layer) || layer < 1 || layer > maxLayer || !['L', 'R'].includes(side) || !Number.isInteger(slot) || slot < 1 || slot > maxSlot) {
       throw new HttpError(400, 'Choose an available rack slot.');

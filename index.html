@@ -101,20 +101,10 @@
     <section aria-label="Rack availability">
       <div class="panel">
         <div class="lot-head">
-          <h2 style="margin:0" data-rack-type-title="availability">Small Racks availability</h2>
           <div class="rack-type-switcher" role="group" aria-label="Rack size">
-            <button class="rack-type-option" type="button" data-rack-type="small" aria-pressed="true">Small</button>
-            <button class="rack-type-option" type="button" data-rack-type="big" aria-pressed="false">Big</button>
+            <button class="rack-type-option" type="button" data-rack-type="small" aria-pressed="true">Small Racks</button>
+            <button class="rack-type-option" type="button" data-rack-type="big" aria-pressed="false">Big Racks</button>
           </div>
-          <div class="legend" aria-hidden="true">
-            <span><i class="l-free"></i>Available</span>
-            <span><i class="l-part"></i>Partly filled</span>
-            <span><i class="l-taken"></i>Full</span>
-          </div>
-          <button class="btn small rack-scan-open" id="open-scan" type="button" data-open-scan>Scan QR</button>
-          <button class="btn ghost small rack-qr-open" id="print-slot-qrs" type="button">Print slot QR labels</button>
-        </div>
-        <div class="rack-search" id="rack-search">
           <form class="search" id="find-form" role="search">
             <label class="sr-only" for="find">Search by Feeder Id</label>
             <div class="combo">
@@ -123,7 +113,20 @@
             </div>
             <button class="btn ghost" type="submit">Search</button>
           </form>
+          <div class="lot-actions">
+            <div class="lot-buttons">
+              <button class="btn small rack-scan-open" id="open-scan" type="button" data-open-scan>Scan QR</button>
+              <button class="btn ghost small rack-qr-open" id="print-slot-qrs" type="button">Print slot QR labels</button>
+            </div>
+          </div>
+        </div>
+        <div class="rack-search" id="rack-search">
           <p class="hint" id="find-msg" role="status"></p>
+          <div class="legend" aria-hidden="true">
+            <span><i class="l-free"></i>Available</span>
+            <span><i class="l-part"></i>Partly filled</span>
+            <span><i class="l-taken"></i>Full</span>
+          </div>
         </div>
         <div id="rack-list-view">
           <div class="lot"><div class="lot-grid" id="lot"></div></div>
@@ -138,12 +141,16 @@
           <header class="modal-head"> 
             <div class="detail-dialog-title">
               <h2 id="detail-title"></h2>
-              <span class="hint" id="detail-summary"></span>
+              <div class="side-switch" role="group" aria-label="Choose side">
+                <button type="button" class="side-pick side-L" data-side-pick="L" aria-pressed="false">Left</button>
+                <button type="button" class="side-pick side-R" data-side-pick="R" aria-pressed="false">Right</button>
+              </div>
+              <div class="detail-badge" id="detail-badge"></div>
             </div>
             <button type="button" class="icon-btn" id="close-rack-detail" aria-label="Close rack details">×</button>
           </header>
-          <div id="detail-slots"></div>
           <div class="slot-info" id="detail-slot-info" aria-live="polite"></div>
+          <div id="detail-slots"></div>
         </dialog>
       </div>
     </section>
@@ -238,37 +245,21 @@
     </form>
   </dialog>
 
-  <dialog class="modal" id="place-dialog" aria-labelledby="dlg-title">
-    <form id="place-form" novalidate>
-      <header class="modal-head">
-        <h2 id="dlg-title">Place Feeder Id</h2>
-        <button type="button" class="icon-btn" id="dlg-close" aria-label="Close">×</button>
-      </header>
-      <div class="modal-body">
-        <div id="place-entry">
-          <p class="hint" id="place-location"></p>
-          <div class="field">
-            <label for="serial">Feeder Id</label>
-            <input class="input mono" id="serial" name="serial" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="xxxxx xxxxxx" maxlength="12" autofocus>
-          </div>
-        </div>
-        <div class="place-success" id="place-success" role="status" aria-live="polite" hidden>
-          <span class="place-success-mark" aria-hidden="true">✓</span>
-          <h3>Placement successful</h3>
-          <p class="hint" id="place-success-message"></p>
-        </div>
+  <dialog class="modal bay-full-dialog" id="bay-full" aria-labelledby="bay-full-title">
+    <header class="modal-head">
+      <h2 id="bay-full-title">Bay is full</h2>
+    </header>
+    <div class="bay-full-body">
+      <p class="hint" id="bay-full-text"></p>
+      <div class="bay-full-actions">
+        <button type="button" class="btn" id="go-next-bay">Go to the next bay</button>
+        <button type="button" class="btn" id="go-next-rack">Go to the next rack</button>
+        <button type="button" class="btn ghost" id="stay-here">Stay here</button>
       </div>
-      <footer class="modal-foot">
-        <p class="error" id="place-error" role="alert"></p>
-        <div class="foot-actions">
-          <button type="button" class="btn ghost" id="dlg-cancel">Cancel</button>
-          <button type="submit" class="btn" id="place-btn">Place Feeder Id</button>
-        </div>
-      </footer>
-    </form>
+    </div>
   </dialog>
 
-  <div class="toast" id="toast" role="status"></div>
+  <div class="toast" id="toast" role="status" popover="manual"></div>
   </div>
 
   <!-- Print preview must be a direct child of <body>: the print CSS hides every other body child while it is open. -->
@@ -685,8 +676,9 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
 
   const PAGE_SIZE = 4;
   const RACK_TYPES = {
-    small: { label: 'Small Racks', racks: 8, layers: 5, slots: 40 },
-    big: { label: 'Big Racks', racks: 4, layers: 3, slots: 20 },
+    small: { label: 'Small Racks', racks: 8, layers: 5, slots: 41 },
+    // Big racks have no fixed slot count: a bay shows its used slots plus one open slot, and grows as parts are placed.
+    big: { label: 'Big Racks', racks: 4, layers: 3, slots: null, dynamic: true, maxSlots: 999, qrSlots: 20 },
   };
   const SIDES = ['L', 'R'];
   const SIDE_NAME = { L: 'Left', R: 'Right' };
@@ -698,11 +690,26 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
   const key = (rack, layer, side, slot, rackType = state.rackType) => `${rackType}|${rack}-${layer}-${side}-${slot}`;
   const rackName = (rack, rackType = state.rackType) => `${rackType === 'big' ? 'Big Rack' : 'Rack'} ${rack}`;
   const config = (rackType = state.rackType) => RACK_TYPES[rackType];
-  const rackCapacity = (rackType = state.rackType) => config(rackType).layers * SIDES.length * config(rackType).slots;
+  const rackCapacity = (rackType = state.rackType) => config(rackType).dynamic ? null : config(rackType).layers * SIDES.length * config(rackType).slots;
+  const slotLimit = (rackType = state.rackType) => config(rackType).dynamic ? config(rackType).maxSlots : config(rackType).slots;
+  // Slots shown for one bay. Fixed for small racks; for big racks: highest used slot + 1 open slot (or the slot a QR/hash opened).
+  function baySlots(rack, layer, side, rackType = state.rackType) {
+    if (!config(rackType).dynamic) return config(rackType).slots;
+    const prefix = `${rackType}|${rack}-${layer}-${side}-`;
+    let top = 0;
+    for (const k of Object.keys(state.items)) if (k.startsWith(prefix)) top = Math.max(top, Number(k.slice(prefix.length)) || 0);
+    const v = state.viewed;
+    if (v && (v.rackType || rackType) === rackType && v.rack === rack && v.layer === layer && v.side === side) top = Math.max(top, v.slot || 0);
+    return Math.min(config(rackType).maxSlots, top + 1);
+  }
+  const slotsText = (used, rackType, slots) => config(rackType).dynamic ? `${used} slot${used === 1 ? '' : 's'} used` : `${used} of ${slots} slots used`;
   const rackCount = (rackType = state.rackType) => config(rackType).racks;
   const pageCount = (rackType = state.rackType) => Math.ceil(rackCount(rackType) / PAGE_SIZE);
   const where = (rack, layer, side, slot, rackType = state.rackType) => `${rackName(rack, rackType)} - Layer ${layer} - ${SIDE_NAME[side]}${slot ? ` - Slot ${slot}` : ''}`;
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Dialog title with the Left / Right side shown as a highlighted pill.
+  const titleHtml = (rack, layer, side, slot, rackType = state.rackType) =>
+    `${esc(rackName(rack, rackType))} - Layer ${layer} - <span class="side-tag side-${side}">${SIDE_NAME[side].toUpperCase()}</span>${slot ? ` - Slot ${slot}` : ''}`;
   const normalize = (value) => String(value || '').trim().toUpperCase();
   const formatFeeder = (value) => {
     const raw = String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11);
@@ -778,9 +785,20 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     if (!element) return;
     element.textContent = message;
     element.classList.toggle('err', isError);
+    // re-open the popover each time so it is placed above any open modal (top layer)
+    try {
+      if (element.matches(':popover-open')) element.hidePopover();
+      element.showPopover();
+    } catch { /* browsers without popover support just use the fixed toast */ }
+    void element.offsetWidth;
     element.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => element.classList.remove('show'), 3500);
+    toastTimer = setTimeout(() => {
+      element.classList.remove('show');
+      setTimeout(() => {
+        try { if (!element.classList.contains('show')) element.hidePopover(); } catch { /* ignore */ }
+      }, 300);
+    }, 3500);
   }
 
   function setError(message) {
@@ -836,12 +854,19 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     return `${url.pathname}${url.search}${url.hash}`;
   }
 
-  function previewHalf(rack, layer, side) {
-    const { slots } = config();
-    const used = usedSide(rack, layer, side);
-    const cls = used === 0 ? 'empty' : used >= slots ? 'full' : 'part';
-    return `<button class="half-preview ${cls}" type="button" data-rack="${rack}" data-layer="${layer}" data-side="${side}"
-      aria-label="Open ${rackName(rack)}, Layer ${layer}, ${SIDE_NAME[side]} bay; ${used} of ${slots} slots used" title="${SIDE_NAME[side]}: ${used} of ${slots} slots used">${used || '+'}</button>`;
+  // One box per layer. It shows both sides together; Left / Right is chosen inside the modal.
+  function previewLayer(rack, layer) {
+    const slots = baySlots(rack, layer, 'L');
+    const usedL = usedSide(rack, layer, 'L');
+    const usedR = usedSide(rack, layer, 'R');
+    const used = usedL + usedR;
+    const dynamic = config().dynamic;
+    const cls = used === 0 ? 'empty' : (!dynamic && usedL >= slots && usedR >= baySlots(rack, layer, 'R')) ? 'full' : 'part';
+    // open on the side that still has room (Left first)
+    const side = (!dynamic && usedL >= slots && usedR < slots) ? 'R' : 'L';
+    const text = dynamic ? `${used} slot${used === 1 ? '' : 's'} used` : `${used} of ${slots * 2} slots used`;
+    return `<button class="half-preview layer-preview ${cls}" type="button" data-rack="${rack}" data-layer="${layer}" data-side="${side}"
+      aria-label="Open ${rackName(rack)}, Layer ${layer}; ${text}"><span class="lp-count">${used || '+'}</span><span class="lp-layer" aria-hidden="true">Layer ${layer}</span></button>`;
   }
 
   function renderRackList() {
@@ -856,15 +881,21 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     host.innerHTML = range(last - first + 1).map((offset) => {
       const rack = first + offset - 1;
       const used = usedRack(rack);
-      const full = used >= rackCap;
+      const full = rackCap !== null && used >= rackCap;
       const layersHtml = range(layers).reverse().map((layer) => `
-        <span class="layer"><span class="ly">${layer}</span>${previewHalf(rack, layer, 'L')}${previewHalf(rack, layer, 'R')}</span>`).join('');
+        <span class="layer">${previewLayer(rack, layer)}</span>`).join('');
       return `<div class="rack rack-select ${full ? 'full' : ''}">
         <span class="rack-tag">${state.rackType === 'big' ? 'BIG RACK' : 'RACK'} ${rack}</span>
         <span class="frame"><i class="post l" aria-hidden="true"></i><i class="post r" aria-hidden="true"></i>
-          <span class="sides" aria-hidden="true"><span></span><span>L<span class="w">eft</span></span><span>R<span class="w">ight</span></span></span>${layersHtml}</span>
+          ${layersHtml}</span>
         <span class="feet" aria-hidden="true"></span>
-        <span class="plate">${used}/${rackCap} used</span>
+        ${rackCap === null
+          ? `<span class="plate dynamic"><span class="plate-text">${used} used</span></span>`
+          : (() => {
+              const exact = rackCap ? (used / rackCap) * 100 : 0;
+              const shown = exact === 0 ? '0' : exact >= 10 ? String(Math.round(exact)) : String(Number(exact.toFixed(1)));
+              return `<span class="plate" style="--pct:${exact.toFixed(2)}%" title="${used} of ${rackCap} slots filled"><span class="plate-fill" aria-hidden="true"></span><span class="plate-text">${used}/${rackCap} · ${shown}%</span></span>`;
+            })()}
       </div>`;
     }).join('');
     const label = $('#rack-page-label');
@@ -904,8 +935,9 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
       numberSelect.value = String(keep);
     }
     const rackConfig = config(rackType);
-    const count = rackConfig.layers * SIDES.length * rackConfig.slots;
-    $('#qr-print-summary').textContent = `Rack ${$('#qr-rack-number')?.value || 1}: ${rackConfig.layers} layers × 2 sides × ${rackConfig.slots} slots = ${count} labels.`;
+    const labelSlots = rackConfig.dynamic ? rackConfig.qrSlots : rackConfig.slots;
+    const count = rackConfig.layers * SIDES.length * labelSlots;
+    $('#qr-print-summary').textContent = `Rack ${$('#qr-rack-number')?.value || 1}: ${rackConfig.layers} layers × 2 sides × ${labelSlots} slots = ${count} labels.`;
   }
 
   function generateQrPrintSheet(event) {
@@ -920,7 +952,7 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     try {
       for (let layer = 1; layer <= rackConfig.layers; layer++) {
         for (const side of SIDES) {
-          for (let slot = 1; slot <= rackConfig.slots; slot++) {
+          for (let slot = 1; slot <= (rackConfig.dynamic ? rackConfig.qrSlots : rackConfig.slots); slot++) {
             const url = new URL(SLOT_PAGE, window.location.origin);
             url.searchParams.set('type', rackType);
             url.hash = `${rack}-${layer}-${side}-${slot}`;
@@ -956,15 +988,54 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     $('#print-slot-qrs')?.focus();
   }
 
+  // The selected slot's location lives in the dialog title and follows the selected slot.
   function renderSlotInfo() {
+    drawSlotInfo();
+    const title = $('#detail-title');
+    const bay = state.activeBay;
+    const selected = state.draft || state.viewed;
+    if (title && bay) {
+      title.hidden = false;
+      title.innerHTML = selected
+        ? titleHtml(selected.rack, selected.layer, selected.side, selected.slot, selected.rackType || bay.rackType)
+        : titleHtml(bay.rack, bay.layer, bay.side, null, bay.rackType);
+    }
+    document.querySelectorAll('#detail-slots .slot').forEach((button) => {
+      button.classList.toggle('sel', Boolean(selected)
+        && Number(button.dataset.slot) === selected.slot
+        && Number(button.dataset.layer) === selected.layer
+        && button.dataset.side === selected.side);
+    });
+  }
+
+  function drawSlotInfo() {
     const host = $('#detail-slot-info');
+    const badge = $('#detail-badge');
     if (!host) return;
+    const draft = state.draft;
+    if (draft) {
+      if (badge) badge.innerHTML = '<span class="badge free"><span class="dot"></span>Available</span>';
+      const typed = $('#serial')?.value || '';
+      host.innerHTML = `<div class="slot-card">
+      <form class="place-inline" id="place-form" novalidate>
+        <label class="sr-only" for="serial">Feeder Id</label>
+        <input class="input mono" id="serial" name="serial" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="xxxxx xxxxxx" maxlength="12" value="${esc(typed)}">
+        <button type="submit" class="btn small" id="place-btn">Place Feeder Id</button>
+        <button type="button" class="btn ghost small" id="place-cancel">Cancel</button>
+      </form>
+      <p class="error" id="place-error" role="alert"></p>
+    </div>`;
+      return;
+    }
     const location = state.viewed;
     const item = location && itemAt(location.rack, location.layer, location.side, location.slot, location.rackType);
-    if (!location || !item) { host.innerHTML = ''; return; }
+    if (!location || !item) {
+      host.innerHTML = '';
+      if (badge) badge.innerHTML = '';
+      return;
+    }
+    if (badge) badge.innerHTML = '<span class="badge taken"><span class="dot"></span>Not available</span>';
     host.innerHTML = `<div class="slot-card">
-      <div><span class="badge taken"><span class="dot"></span>Not available</span></div>
-      <div class="big">${where(location.rack, location.layer, location.side, location.slot, location.rackType)}</div>
       <div class="hint">Feeder Id <b class="mono">${esc(item.serial)}</b>${item.by ? ` - placed by ${esc(item.by)}` : ''}</div>
       <div class="slot-actions"><button class="btn danger small" id="remove-btn" type="button" data-placement-id="${item.id}">Remove item</button></div>
     </div>`;
@@ -974,22 +1045,26 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     const bay = state.activeBay;
     if (!bay) return;
     const { rack, layer, side, rackType } = bay;
-    const { slots } = config(rackType);
+    const slots = baySlots(rack, layer, side, rackType);
     const used = usedSide(rack, layer, side, rackType);
     const slotsHost = $('#detail-slots');
-    $('#detail-title').textContent = `${rackName(rack, rackType)} - Layer ${layer} - ${SIDE_NAME[side]}`;
-    $('#detail-summary').textContent = `${used} of ${slots} slots used`;
+    $('#detail-title').innerHTML = titleHtml(rack, layer, side, null, rackType);
+    $('#rack-detail').dataset.side = side;
+    document.querySelectorAll('#rack-detail [data-side-pick]').forEach((button) => {
+      const pick = button.dataset.sidePick;
+      const count = usedSide(rack, layer, pick, rackType);
+      button.setAttribute('aria-pressed', String(pick === side));
+      button.innerHTML = `${SIDE_NAME[pick]} <small>${count} used</small>`;
+    });
     slotsHost.classList.toggle('big-rack-slots', rackType === 'big');
     slotsHost.innerHTML = `
       <section class="detail-layer" aria-label="Layer ${layer}, ${SIDE_NAME[side]} side">
-        <h3>Layer ${layer}</h3>
         <div class="slot-side">
-          <h4>${SIDE_NAME[side]}</h4>
           <div class="slot-grid">${range(slots).map((slot) => {
             const item = itemAt(rack, layer, side, slot, rackType);
             return `<button class="slot ${item ? 'taken' : ''}" type="button" data-layer="${layer}" data-side="${side}" data-slot="${slot}"
               aria-label="${where(rack, layer, side, slot, rackType)}${item ? `, occupied by ${esc(item.serial)}` : ', available'}" title="${item ? esc(item.serial) : 'Available'}">
-              <span class="n">Slot ${slot}</span><span class="sn">${item ? esc(item.serial) : 'Available'}</span></button>`;
+              <span class="n">Slot ${slot}</span>${item ? `<span class="sn">${esc(item.serial)}</span>` : ''}</button>`;
           }).join('')}</div>
         </div>
       </section>`;
@@ -1052,7 +1127,15 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     showBay(rack, 1, 'L');
   }
 
-  function showBay(rack, layer, side) {
+  // Lowest-numbered open slot of a bay (slot 1 when the bay is completely full).
+  function firstOpenSlot(rack, layer, side) {
+    const limit = baySlots(rack, layer, side);
+    for (let slot = 1; slot <= limit; slot++) if (!itemAt(rack, layer, side, slot)) return slot;
+    return 1;
+  }
+
+  // Opening a bay starts on its lowest open slot, so the details in the header are ready straight away.
+  function showBay(rack, layer, side, autoSelect = true) {
     state.activeRack = rack;
     state.activeBay = { rackType: state.rackType, rack, layer, side };
     const targetPage = Math.floor((rack - 1) / PAGE_SIZE);
@@ -1061,13 +1144,19 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
       renderRackList();
     }
     state.viewed = null;
+    state.draft = null;
+    if (autoSelect) {
+      const start = { rackType: state.rackType, rack, layer, side, slot: firstOpenSlot(rack, layer, side) };
+      if (itemAt(start.rack, start.layer, start.side, start.slot, start.rackType)) state.viewed = start; else state.draft = start;
+    }
     renderAvailability();
+    if (autoSelect) document.querySelector('#detail-slots .slot.sel')?.scrollIntoView({ block: 'center' });
   }
 
   function showSlot(location) {
     if (!ON_SLOTS) return;
     if (isRackType(location.rackType) && location.rackType !== state.rackType) selectRackType(location.rackType);
-    showBay(location.rack, location.layer, location.side);
+    showBay(location.rack, location.layer, location.side, false);
     if (itemAt(location.rack, location.layer, location.side, location.slot, location.rackType || state.rackType)) {
       state.viewed = location;
       renderSlotInfo();
@@ -1082,8 +1171,8 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     if (locationMatch) {
       const [, rackText, layerText, side, slotText] = locationMatch;
       const rack = Number(rackText), layer = Number(layerText), slot = slotText ? Number(slotText) : null;
-      const { layers, slots } = config();
-      if (rack >= 1 && rack <= rackCount() && layer >= 1 && layer <= layers && (slot === null || (slot >= 1 && slot <= slots))) {
+      const { layers } = config();
+      if (rack >= 1 && rack <= rackCount() && layer >= 1 && layer <= layers && (slot === null || (slot >= 1 && slot <= slotLimit()))) {
         return { rackType: state.rackType, rack, layer, side, slot };
       }
     }
@@ -1099,31 +1188,18 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     return null;
   }
 
+  // An available slot opens the Feeder Id field inside the rack detail panel; there is no separate place dialog.
   function openPlace(location) {
     if (itemAt(location.rack, location.layer, location.side, location.slot, location.rackType)) {
+      state.draft = null;
       state.viewed = location;
       renderSlotInfo();
       return;
     }
+    state.viewed = null;
     state.draft = location;
-    $('#place-location').textContent = where(location.rack, location.layer, location.side, location.slot, location.rackType || state.rackType);
-    $('#place-error').textContent = '';
-    $('#serial').value = '';
-    const dialog = $('#place-dialog');
-    $('#dlg-title').textContent = 'Place Feeder Id';
-    $('#place-entry').hidden = false;
-    $('#place-success').hidden = true;
-    $('#place-btn').hidden = false;
-    $('#place-btn').disabled = false;
-    $('#place-btn').textContent = 'Place Feeder Id';
-    $('#dlg-cancel').textContent = 'Cancel';
-    if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
-    $('#serial').focus();
-  }
-
-  function closeModal() {
-    const dialog = $('#place-dialog');
-    if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');
+    renderSlotInfo();
+    $('#serial')?.focus();
   }
 
   async function removePlacement(id) {
@@ -1136,9 +1212,66 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     } catch (error) { toast(error.message, true); }
   }
 
+  // Where to go when the current bay has no open slot left.
+  function nextBayTarget(bay, mode) {
+    const racks = rackCount(bay.rackType);
+    const { layers } = config(bay.rackType);
+    const nextRack = () => (bay.rack < racks ? { rackType: bay.rackType, rack: bay.rack + 1, layer: 1, side: 'L' } : null);
+    if (mode === 'rack') return nextRack();
+    if (bay.side === 'L') return { ...bay, side: 'R' };                       // Left -> Right, same layer
+    if (bay.layer < layers) return { rackType: bay.rackType, rack: bay.rack, layer: bay.layer + 1, side: 'L' };
+    return nextRack();
+  }
+
+  function findNextTarget(bay, mode) {
+    let target = nextBayTarget(bay, mode);
+    for (let guard = 0; target && guard < 200; guard++) {
+      const cfg = config(target.rackType);
+      const full = cfg.dynamic ? false : mode === 'rack'
+        ? usedRack(target.rack, target.rackType) >= rackCapacity(target.rackType)
+        : usedSide(target.rack, target.layer, target.side, target.rackType) >= cfg.slots;
+      if (!full) return target;
+      target = nextBayTarget(target, mode);                                   // skip full bays or racks
+    }
+    return null;
+  }
+
+  // Pop-up shown only after the last slot of a bay is filled.
+  let pendingTargets = { bay: null, rack: null };
+  function offerNextBay(location) {
+    const dialog = $('#bay-full');
+    if (!dialog || !state.activeBay) return;
+    const bay = state.activeBay;
+    pendingTargets = { bay: findNextTarget(bay, 'bay'), rack: findNextTarget(bay, 'rack') };
+    const label = (t) => `${rackName(t.rack, t.rackType)} - Layer ${t.layer} - ${SIDE_NAME[t.side]}`;
+    $('#bay-full-text').textContent = `${where(bay.rack, bay.layer, bay.side, null, bay.rackType)} is now full.${pendingTargets.bay || pendingTargets.rack ? ' Where do you want to fill next?' : ' There are no more open bays.'}`;
+    const nextBayBtn = $('#go-next-bay');
+    const nextRackBtn = $('#go-next-rack');
+    nextBayBtn.hidden = !pendingTargets.bay;
+    nextRackBtn.hidden = !pendingTargets.rack;
+    if (pendingTargets.bay) nextBayBtn.textContent = `Next bay: ${label(pendingTargets.bay)}`;
+    if (pendingTargets.rack) nextRackBtn.textContent = `Next rack: ${label(pendingTargets.rack)}`;
+    if (!dialog.open) {
+      if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    }
+  }
+
+  function closeBayFull() {
+    const dialog = $('#bay-full');
+    if (!dialog) return;
+    if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');
+  }
+
+  function goToTarget(target) {
+    closeBayFull();
+    if (!target) return;
+    showBay(target.rack, target.layer, target.side);   // opens the bay on its first open slot
+    $('#serial')?.focus();
+  }
+
   async function submitPlacement(event) {
     event.preventDefault();
-    const feederId = normalize($('#serial').value);
+    const feederId = normalize($('#serial')?.value);
     const error = $('#place-error');
     const submitButton = $('#place-btn');
     if (!state.draft) return;
@@ -1156,15 +1289,34 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
         method: 'POST',
         body: JSON.stringify({ ...location, feederId }),
       });
-      state.draft = null;
-      $('#dlg-title').textContent = 'Placement complete';
-      $('#place-entry').hidden = true;
-      $('#place-success').hidden = false;
-      $('#place-success-message').textContent = `${feederId} was placed at ${where(location.rack, location.layer, location.side, location.slot, location.rackType || state.rackType)}.`;
-      $('#dlg-cancel').textContent = 'Done';
-      submitButton.hidden = true;
       await loadPlacements().catch(() => {});
-      render();
+
+      // clear the typed Feeder Id so it doesn't carry over to the next slot
+      const typedInput = $('#serial');
+      if (typedInput) typedInput.value = '';
+
+      // find the next open slot after the one just filled
+      const limit = baySlots(location.rack, location.layer, location.side, location.rackType);
+      let next = null;
+      for (let s = location.slot + 1; s <= limit; s++) {
+        if (!itemAt(location.rack, location.layer, location.side, s, location.rackType)) { next = s; break; }
+      }
+
+      if (next) {
+        state.viewed = null;
+        state.draft = { ...location, slot: next };   // ready to place in the next slot
+        render();
+        document.querySelector('#detail-slots .slot.sel')?.scrollIntoView({ block: 'nearest', behavior: smooth() });
+        $('#serial')?.focus();
+        toast(`Feeder Id ${feederId} successfully placed.`);
+      } else {
+        // the last slot of this bay is filled: show the slot just placed, then ask where to go next
+        state.draft = null;
+        state.viewed = location;
+        render();
+        offerNextBay(location);
+        toast(`Feeder Id ${feederId} successfully placed.`);
+      }
     } catch (requestError) {
       error.textContent = requestError.message;
       submitButton.disabled = false;
@@ -1182,6 +1334,16 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     document.querySelectorAll('[data-rack-type]').forEach((button) => {
       button.addEventListener('click', () => selectRackType(button.dataset.rackType));
     });
+    $('#rack-detail')?.addEventListener('click', (event) => {
+      const pick = event.target.closest('[data-side-pick]');
+      if (!pick || !state.activeBay) return;
+      const { rack, layer, side } = state.activeBay;
+      if (pick.dataset.sidePick === side) return;
+      showBay(rack, layer, pick.dataset.sidePick);   // same layer, other side, on its first open slot
+    });
+    $('#go-next-bay')?.addEventListener('click', () => goToTarget(pendingTargets.bay));
+    $('#go-next-rack')?.addEventListener('click', () => goToTarget(pendingTargets.rack));
+    $('#stay-here')?.addEventListener('click', closeBayFull);
     const qrDialog = $('#qr-print-dialog');
     $('#print-slot-qrs')?.addEventListener('click', () => {
       $('#qr-rack-type').value = state.rackType;
@@ -1204,6 +1366,7 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
       state.activeRack = null;
       state.activeBay = null;
       state.viewed = null;
+      state.draft = null;
       renderAvailability();
     };
     $('#back-to-racks')?.addEventListener('click', closeBayDialog);
@@ -1213,6 +1376,7 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
       state.activeRack = null;
       state.activeBay = null;
       state.viewed = null;
+      state.draft = null;
     });
     bayDialog?.addEventListener('click', (event) => {
       if (event.target === bayDialog) closeBayDialog();
@@ -1225,6 +1389,7 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
         side: button.dataset.side, slot: Number(button.dataset.slot),
       };
       if (itemAt(location.rack, location.layer, location.side, location.slot, location.rackType)) {
+        state.draft = null;
         state.viewed = location;
         renderSlotInfo();
       } else openPlace(location);
@@ -1232,18 +1397,20 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     $('#detail-slot-info')?.addEventListener('click', (event) => {
       const remove = event.target.closest('#remove-btn');
       if (remove) removePlacement(remove.dataset.placementId);
+      if (event.target.closest('#place-cancel')) { state.draft = null; renderSlotInfo(); }
     });
-    $('#dlg-close')?.addEventListener('click', closeModal);
-    $('#dlg-cancel')?.addEventListener('click', closeModal);
-    $('#place-dialog')?.addEventListener('click', (event) => { if (event.target === event.currentTarget) closeModal(); });
-    $('#place-form')?.addEventListener('submit', submitPlacement);
-    $('#serial')?.addEventListener('input', (event) => {
+    // the Feeder Id form is drawn inside the detail panel, so its events are delegated from the panel
+    $('#detail-slot-info')?.addEventListener('submit', (event) => {
+      if (event.target.id === 'place-form') submitPlacement(event);
+    });
+    $('#detail-slot-info')?.addEventListener('input', (event) => {
+      if (event.target.id !== 'serial') return;
       const input = event.target;
       const position = input.value.slice(0, input.selectionStart).replace(/[^A-Za-z0-9]/g, '').length;
       input.value = formatFeeder(input.value);
       const next = position > 5 ? position + 1 : position;
       input.setSelectionRange(next, next);
-      $('#place-error').textContent = '';
+      const err = $('#place-error'); if (err) err.textContent = '';
     });
     $('#find')?.addEventListener('input', () => { renderSearchList(); const m = $('#find-msg'); if (m) m.textContent = ''; });
     $('#find-list')?.addEventListener('mousedown', (event) => event.preventDefault());
@@ -1857,15 +2024,15 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     $('#hist-next').disabled = page >= pageCount - 1;
     $('#hist-body').innerHTML = pageRows.length ? pageRows.map((event) => `
       <tr>
-        <td class="mono">${esc(event.serial)}</td>
-        <td>${esc(event.by || '—')}</td>
-        <td>${esc(rackTypeLabel(event))}</td>
-        <td>${esc(event.rack)}</td>
-        <td>${esc(event.layer)}</td>
-        <td>${esc(SIDE_NAME[event.side] || '')}</td>
-        <td>${esc(event.slot)}</td>
-        <td>${esc(fmt(event.at))}</td>
-        <td>${actionBadge(event.type)}</td>
+        <td class="mono" data-label="Feeder Id">${esc(event.serial)}</td>
+        <td data-label="User">${esc(event.by || '—')}</td>
+        <td data-label="Rack type">${esc(rackTypeLabel(event))}</td>
+        <td data-label="Rack number">${esc(event.rack)}</td>
+        <td data-label="Layer">${esc(event.layer)}</td>
+        <td data-label="Side">${esc(SIDE_NAME[event.side] || '')}</td>
+        <td data-label="Slot">${esc(event.slot)}</td>
+        <td data-label="Date and time">${esc(fmt(event.at))}</td>
+        <td data-label="Action">${actionBadge(event.type)}</td>
       </tr>`).join('') : `<tr><td colspan="9" class="empty-note">${history.length ? 'No entries match.' : 'Nothing yet. Placed and removed items will show up here.'}</td></tr>`;
   }
 

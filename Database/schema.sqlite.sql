@@ -16,10 +16,10 @@ CREATE TABLE IF NOT EXISTS rack_placements (
   rack_no INTEGER NOT NULL CHECK (rack_no BETWEEN 1 AND 8),
   layer_no INTEGER NOT NULL CHECK (layer_no BETWEEN 1 AND 8),
   side TEXT NOT NULL CHECK (side IN ('L', 'R')),
-  slot_no INTEGER NOT NULL CHECK (slot_no BETWEEN 1 AND 40),
+  slot_no INTEGER NOT NULL CHECK (slot_no BETWEEN 1 AND 999),
   placed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   placed_by INTEGER,
-  CHECK ((rack_type = 'small' AND layer_no <= 8 AND slot_no <= 40) OR (rack_type = 'big' AND layer_no <= 3 AND slot_no <= 20)),
+  CHECK ((rack_type = 'small' AND layer_no <= 8 AND slot_no <= 41) OR (rack_type = 'big' AND layer_no <= 3 AND slot_no <= 999)),
   UNIQUE (rack_type, rack_no, layer_no, side, slot_no),
   FOREIGN KEY (placed_by) REFERENCES rack_users (id) ON DELETE SET NULL
 );
@@ -33,10 +33,10 @@ CREATE TABLE IF NOT EXISTS rack_history (
   rack_no INTEGER NOT NULL CHECK (rack_no BETWEEN 1 AND 8),
   layer_no INTEGER NOT NULL CHECK (layer_no BETWEEN 1 AND 8),
   side TEXT NOT NULL CHECK (side IN ('L', 'R')),
-  slot_no INTEGER NOT NULL CHECK (slot_no BETWEEN 1 AND 40),
+  slot_no INTEGER NOT NULL CHECK (slot_no BETWEEN 1 AND 999),
   user_id INTEGER,
   occurred_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  CHECK ((rack_type = 'small' AND layer_no <= 8 AND slot_no <= 40) OR (rack_type = 'big' AND layer_no <= 3 AND slot_no <= 20)),
+  CHECK ((rack_type = 'small' AND layer_no <= 8 AND slot_no <= 41) OR (rack_type = 'big' AND layer_no <= 3 AND slot_no <= 999)),
   FOREIGN KEY (user_id) REFERENCES rack_users (id) ON DELETE SET NULL
 );
 
