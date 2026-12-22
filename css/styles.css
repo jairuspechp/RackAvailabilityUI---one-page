@@ -1687,3 +1687,66 @@ dialog.modal.bay-full-dialog .modal-head { justify-content: center; }
   text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
 }
 @media (max-width: 600px) { .layer-preview .lp-layer { font-size: .95rem; letter-spacing: .04em; } }
+
+/* ===== Content moves over when the sidebar opens (tablet and desktop) ===== */
+@media (min-width: 601px) {
+  :root { --rail-open: 220px; }
+
+  .sidebar:hover,
+  .sidebar:focus-within {
+    width: var(--rail-open);
+    box-shadow: none;          /* it no longer floats over the page */
+  }
+
+  #app > .layout { transition: padding-left .2s ease; }  /* same speed as the sidebar */
+
+  #app > .sidebar:hover ~ .layout,
+  #app > .sidebar:focus-within ~ .layout {
+    padding-left: calc(var(--rail-open) + clamp(1rem, 3vw, 2rem));
+  }
+}
+
+/* History: title and Export button on one row */
+.hist-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.hist-head h2 { margin: 0; }
+
+/* ===== Left / Right switch: centred text, equal halves ===== */
+.detail-dialog-title { gap: .5rem; }
+
+.side-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(340px, 100%);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.side-switch .side-pick {
+  display: flex;
+  align-items: center;       /* was "baseline", which pushed the text up */
+  justify-content: center;
+  gap: .5rem;
+  min-height: 40px;
+  padding: 0 .75rem;
+  border-radius: 9px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.side-switch .side-pick small {
+  padding: .25rem .5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  line-height: 1;
+  opacity: 1;
+}
+
+.side-switch .side-pick[aria-pressed="true"] small { background: rgba(255, 255, 255, .22); }
+
+/* rack dialog: X button in the upper right corner */
+dialog.modal.rack-detail-dialog #close-rack-detail {
+  top: .75rem;
+  right: .75rem;
+  transform: none;
+}

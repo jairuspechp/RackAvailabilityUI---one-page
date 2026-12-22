@@ -141,12 +141,12 @@
           <header class="modal-head"> 
             <div class="detail-dialog-title">
               <h2 id="detail-title"></h2>
-              <div class="side-switch" role="group" aria-label="Choose side">
-                <button type="button" class="side-pick side-L" data-side-pick="L" aria-pressed="false">Left</button>
-                <button type="button" class="side-pick side-R" data-side-pick="R" aria-pressed="false">Right</button>
-              </div>
-              <div class="detail-badge" id="detail-badge"></div>
-            </div>
+            <div class="detail-badge" id="detail-badge"></div>
+            <div class="side-switch" role="group" aria-label="Choose side">
+               <button type="button" class="side-pick side-L" data-side-pick="L" aria-pressed="false">Left</button>
+               <button type="button" class="side-pick side-R" data-side-pick="R" aria-pressed="false">Right</button>
+           </div>
+         </div>
             <button type="button" class="icon-btn" id="close-rack-detail" aria-label="Close rack details">×</button>
           </header>
           <div class="slot-info" id="detail-slot-info" aria-live="polite"></div>
@@ -157,18 +157,12 @@
   </main>
     <main class="layout single" data-view="history" hidden>
     <section aria-label="History">
-      <div class="panel">
-        <div class="lot-head">
-          <div>
-            <h2 style="margin:0">Currently placed parts</h2>
-            <p class="hint" id="placed-count"></p>
-          </div>
-          <button class="btn" id="export-btn" type="button">Export to CSV</button>
-        </div>
-      </div>
 
       <div class="panel">
-        <h2>Placed and removed</h2>
+        <div class="hist-head">
+           <h1>History</h1>
+           <button class="btn" id="export-btn" type="button">Export to CSV</button>
+        </div>
         <div class="tools">
           <label class="sr-only" for="hist-action-filter">Filter by action</label>
           <select class="input action-filter" id="hist-action-filter">
@@ -711,11 +705,9 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
   const titleHtml = (rack, layer, side, slot, rackType = state.rackType) =>
     `${esc(rackName(rack, rackType))} - Layer ${layer} - <span class="side-tag side-${side}">${SIDE_NAME[side].toUpperCase()}</span>${slot ? ` - Slot ${slot}` : ''}`;
   const normalize = (value) => String(value || '').trim().toUpperCase();
-  const formatFeeder = (value) => {
-    const raw = String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11);
-    return raw.length > 5 ? `${raw.slice(0, 5)} ${raw.slice(5)}` : raw;
-  };
-  const validFeeder = (value) => /^[A-Z0-9]{5} [A-Z0-9]{6}$/.test(value);
+  const formatFeeder = (value) => String(value || '').replace(/\D/g, '').slice(0, 10);
+  const validFeeder = (value) => /^\d{10}$/.test(value);
+  const showFeeder = (value) => String(value ?? '').replace(/^(\d{8})(\d{2})$/, '$1-$2');
   const smooth = () => (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
   const ON_SLOTS = Boolean($('#lot'));
 
@@ -1019,7 +1011,7 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
       host.innerHTML = `<div class="slot-card">
       <form class="place-inline" id="place-form" novalidate>
         <label class="sr-only" for="serial">Feeder Id</label>
-        <input class="input mono" id="serial" name="serial" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="xxxxx xxxxxx" maxlength="12" value="${esc(typed)}">
+        <input class="input mono" id="serial" name="serial"  inputmode="numeric" autocomplete="off"  spellcheck="false" placeholder="10 digit number" maxlength="10" value="${esc(typed)}">
         <button type="submit" class="btn small" id="place-btn">Place Feeder Id</button>
         <button type="button" class="btn ghost small" id="place-cancel">Cancel</button>
       </form>
@@ -1053,8 +1045,9 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     document.querySelectorAll('#rack-detail [data-side-pick]').forEach((button) => {
       const pick = button.dataset.sidePick;
       const count = usedSide(rack, layer, pick, rackType);
-      button.setAttribute('aria-pressed', String(pick === side));
-      button.innerHTML = `${SIDE_NAME[pick]} <small>${count} used</small>`;
+        button.setAttribute('aria-pressed', String(pick === side));
+      const total = config(rackType).dynamic ? null : config(rackType).slots;
+        button.innerHTML = `${SIDE_NAME[pick]} <small>${total ? `${count} / ${total}` : count} used</small>`;
     });
     slotsHost.classList.toggle('big-rack-slots', rackType === 'big');
     slotsHost.innerHTML = `
@@ -1064,7 +1057,7 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
             const item = itemAt(rack, layer, side, slot, rackType);
             return `<button class="slot ${item ? 'taken' : ''}" type="button" data-layer="${layer}" data-side="${side}" data-slot="${slot}"
               aria-label="${where(rack, layer, side, slot, rackType)}${item ? `, occupied by ${esc(item.serial)}` : ', available'}" title="${item ? esc(item.serial) : 'Available'}">
-              <span class="n">Slot ${slot}</span>${item ? `<span class="sn">${esc(item.serial)}</span>` : ''}</button>`;
+                            <span class="n">Slot ${slot}</span>${item ? `<span class="sn">${esc(showFeeder(item.serial))}</span>` : ''}</button>`;
           }).join('')}</div>
         </div>
       </section>`;
@@ -1275,13 +1268,13 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     const error = $('#place-error');
     const submitButton = $('#place-btn');
     if (!state.draft) return;
-    if (!validFeeder(feederId)) {
-      error.textContent = 'Use 5 letters or numbers, a space, then 6 letters or numbers.';
+        if (!/^\d{10}$/.test(feederId)) {
+      error.textContent = '';
       $('#serial').focus();
       return;
     }
     const location = state.draft;
-    error.textContent = '';
+    error.textContent = 'Enter exactly 10 numbers.';
     submitButton.disabled = true;
     submitButton.textContent = 'Placing…';
     try {
@@ -1406,10 +1399,9 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
     $('#detail-slot-info')?.addEventListener('input', (event) => {
       if (event.target.id !== 'serial') return;
       const input = event.target;
-      const position = input.value.slice(0, input.selectionStart).replace(/[^A-Za-z0-9]/g, '').length;
+      const position = input.value.slice(0, input.selectionStart).replace(/\D/g, '').length;
       input.value = formatFeeder(input.value);
-      const next = position > 5 ? position + 1 : position;
-      input.setSelectionRange(next, next);
+      input.setSelectionRange(position, position)
       const err = $('#place-error'); if (err) err.textContent = '';
     });
     $('#find')?.addEventListener('input', () => { renderSearchList(); const m = $('#find-msg'); if (m) m.textContent = ''; });
@@ -2057,12 +2049,10 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
         getJSON('/api/history?limit=5000'),
       ]);
       placed = placementData.placements || [];
-      history = historyData.events || [];
-      $('#placed-count').textContent = `${placed.length.toLocaleString()} item${placed.length === 1 ? '' : 's'} currently placed in the racks.`;
+      history = (historyData.events || []).sort((a, b) => new Date(b.at) - new Date(a.at));
       $('#export-btn').disabled = !placed.length;
       renderHistory();
     } catch (error) {
-      $('#placed-count').textContent = error.message;
       $('#hist-count').textContent = '';
       $('#hist-body').innerHTML = `<tr><td colspan="9" class="empty-note">${esc(error.message)}</td></tr>`;
       $('#export-btn').disabled = true;
@@ -2097,33 +2087,23 @@ spinnerImg.src = '/Img/Tsukiden%20Animation.gif';
   'use strict';
   let bound = false;
 
-  async function init() {
-    await window.RackAuth?.ready;
-    const account = window.RackAuth?.getSession();
-    if (!account) return;
-    const displayName = account.displayName || account.fullName || account.username || 'Guest';
-    const role = account.role || 'Guest access';
-    const initial = displayName.trim().charAt(0).toUpperCase() || 'G';
-    const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-    set('user-name', displayName); set('user-role', role); set('user-avatar', initial);
-    set('profile-avatar', initial); set('profile-name', displayName); set('profile-role', role);
-    set('profile-username', account.username || 'guest'); set('profile-area', account.area || 'Rack Availability');
-    document.getElementById('account-btn').setAttribute('aria-label', `Account: ${displayName}`);
-    document.getElementById('account-btn').title = `${displayName} \u00b7 ${role}`;
-    if (bound) return;
-    bound = true;
-
-    const dialog = document.getElementById('profile-dialog');
-    const closeProfile = () => { if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open'); };
-    document.getElementById('account-btn').addEventListener('click', () => {
-      if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
-    });
-    document.getElementById('logout-btn').addEventListener('click', () => {
-      closeProfile();
-      window.RackAuth.logout();
-    });
-    dialog.querySelector('#profile-close').addEventListener('click', closeProfile);
-    dialog.addEventListener('click', (event) => { if (event.target === dialog) closeProfile(); });
+      async function init() {
+    try {
+      const [placementData, historyData] = await Promise.all([
+        getJSON('/api/placements'),
+        getJSON('/api/history?limit=5000'),
+      ]);
+      placed = placementData.placements || [];
+      // newest first, so page 1 is always the latest 10
+      history = (historyData.events || []).sort((a, b) => new Date(b.at) - new Date(a.at));
+      page = 0;
+      $('#export-btn').disabled = !placed.length;
+      renderHistory();
+    } catch (error) {
+      $('#hist-count').textContent = '';
+      $('#hist-body').innerHTML = `<tr><td colspan="9" class="empty-note">${esc(error.message)}</td></tr>`;
+      $('#export-btn').disabled = true;
+    }
   }
 
   window.TopbarApp = { init() { return init().catch((error) => console.error('Account setup failed:', error)); } };
